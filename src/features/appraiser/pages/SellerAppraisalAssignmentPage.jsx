@@ -17,6 +17,7 @@ import {
 } from '@/features/appraiser/hooks/useSellerAppraisals'
 import { useSession } from '@/features/auth/hooks/useSession'
 import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 export function SellerAppraisalAssignmentPage() {
   const { t, i18n } = useTranslation()
@@ -182,7 +183,7 @@ export function SellerAppraisalAssignmentPage() {
                       media.viewUrl && (
                         <a
                           key={media.fileId}
-                          href={media.viewUrl}
+                          href={normalizeFileUrl(media.viewUrl)}
                           target="_blank"
                           rel="noreferrer"
                           className="break-all text-sm underline"

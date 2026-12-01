@@ -35,6 +35,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/hooks/useLogout'
 import { useSession } from '@/features/auth/hooks/useSession'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 import { cartQueryKey } from '@/features/cart/hooks/useCart'
 import { chatKeys } from '@/features/chat/hooks/useChat'
 import { notificationKeys } from '@/features/notifications/hooks/useNotifications'
@@ -349,7 +350,7 @@ export function ProfilePage() {
 
   const avatarVisual = profile?.avatarUrl ? (
     <img
-      src={profile.avatarUrl}
+      src={normalizeFileUrl(profile.avatarUrl)}
       alt={profile.fullName}
       className="size-16 rounded-full border border-border object-cover"
     />

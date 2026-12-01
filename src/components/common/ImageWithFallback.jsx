@@ -3,25 +3,27 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 /** @param {{ src?: string, alt: string, className?: string, compact?: boolean }} props */
 export function ImageWithFallback({ src, alt, className, compact = false, onError }) {
   const { t } = useTranslation()
   const [failedSrc, setFailedSrc] = useState(null)
+  const resolvedSrc = normalizeFileUrl(src)
 
-  const showImage = Boolean(src) && src !== failedSrc
+  const showImage = Boolean(resolvedSrc) && resolvedSrc !== failedSrc
 
   return (
     <div className={cn('aspect-square w-full overflow-hidden bg-muted', className)}>
       {showImage ? (
         <img
-          src={src}
+          src={resolvedSrc}
           alt={alt}
           loading="lazy"
           decoding="async"
           className="size-full object-cover"
           onError={(event) => {
-            setFailedSrc(src)
+            setFailedSrc(resolvedSrc)
             onError?.(event)
           }}
         />

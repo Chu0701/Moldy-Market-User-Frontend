@@ -27,10 +27,11 @@ import { canSubmitAppraisalReport } from '@/features/appraiser/utils/reportEligi
 import { useSession } from '@/features/auth/hooks/useSession'
 import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
 import { uploadMediaFile } from '@/services/files/fileUploadService'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 function safeEvidenceHref(value) {
   try {
-    const url = new URL(value)
+    const url = new URL(normalizeFileUrl(value))
     return ['https:', 'http:'].includes(url.protocol) ? url.toString() : null
   } catch {
     return null

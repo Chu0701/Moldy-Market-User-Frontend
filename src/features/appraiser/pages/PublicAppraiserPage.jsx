@@ -11,6 +11,7 @@ import { useSession } from '@/features/auth/hooks/useSession'
 import { getPublicAppraiserProfile } from '@/services/appraiser/appraiserService'
 import { getAppraiserReviews } from '@/services/appraisal/appraisalService'
 import { formatLocalDate } from '@/features/appraiser/utils/formatters'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 export function PublicAppraiserPage() {
   const { t, i18n } = useTranslation()
@@ -52,7 +53,7 @@ export function PublicAppraiserPage() {
           <div className="mt-4 flex items-start gap-4">
             {profile.data.avatarUrl && (
               <img
-                src={profile.data.avatarUrl}
+                src={normalizeFileUrl(profile.data.avatarUrl)}
                 alt=""
                 className="size-16 rounded-full object-cover"
               />

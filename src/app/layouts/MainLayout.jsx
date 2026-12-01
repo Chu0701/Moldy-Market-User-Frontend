@@ -23,6 +23,7 @@ import { Link, NavLink, Outlet, useNavigation } from 'react-router'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Logo } from '@/components/common/Logo'
 import { ProductPrice } from '@/components/common/ProductPrice'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 import { HeaderSearchBar } from '@/components/navigation/HeaderSearchBar'
 import { useDetailsDismiss } from '@/hooks/useDetailsDismiss'
 import { cn } from '@/lib/utils'
@@ -236,7 +237,7 @@ export function MainLayout() {
                   >
                     {profile?.avatarUrl ? (
                       <img
-                        src={profile.avatarUrl}
+                        src={normalizeFileUrl(profile.avatarUrl)}
                         alt=""
                         className="size-7 rounded-full object-cover"
                       />
@@ -259,7 +260,7 @@ export function MainLayout() {
                       <div className="flex items-center gap-2.5 border-b border-border px-2.5 py-2">
                         {profile.avatarUrl ? (
                           <img
-                            src={profile.avatarUrl}
+                            src={normalizeFileUrl(profile.avatarUrl)}
                             alt=""
                             className="size-9 shrink-0 rounded-full border border-border object-cover"
                           />
