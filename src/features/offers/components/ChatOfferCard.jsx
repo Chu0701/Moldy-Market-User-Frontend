@@ -151,8 +151,8 @@ export function ChatOfferCard({ offerId, userId, peerName, isMine, fallbackText 
       data-dimmed={isDimmed}
       data-accepted={isAccepted}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-[11px] font-semibold tracking-wide text-foreground/80 uppercase">
             {headerLabel}
           </span>
@@ -216,13 +216,15 @@ export function ChatOfferCard({ offerId, userId, peerName, isMine, fallbackText 
       )}
 
       {isAccepted && !offer.checkoutGroupId && (
-        <div className="space-y-2 rounded-xl border border-success/30 bg-success/10 p-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
-              <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-              {viewerRole === 'BUYER'
-                ? t('offers.chatCard.acceptedForBuyer')
-                : t('offers.chatCard.acceptedForSeller')}
+        <div className="min-w-0 space-y-2 rounded-xl border border-success/30 bg-success/10 p-2.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+            <span className="inline-flex min-w-0 items-start gap-1.5 text-xs font-semibold text-success">
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0 break-words">
+                {viewerRole === 'BUYER'
+                  ? t('offers.chatCard.acceptedForBuyer')
+                  : t('offers.chatCard.acceptedForSeller')}
+              </span>
             </span>
             <OfferCountdown
               targetIso={offer.acceptedExpiresAt}

@@ -612,7 +612,7 @@ describe('user app routing', () => {
   })
 
   test(
-    'shows a hidden personal listing and opens the next page from the header',
+    'shows a hidden personal listing on /my-products and omits it from the header menu',
     { timeout: 15000 },
     async () => {
       setAccessToken('test-access-token')
@@ -623,16 +623,14 @@ describe('user app routing', () => {
         hasNext: page === 1,
         totalElements: 1,
       }))
-      const user = renderRoute('/')
+      const user = renderRoute('/my-products')
 
-      await user.click(
-        await screen.findByRole('link', { name: 'Sản phẩm của tôi' }, { timeout: 4000 }),
-      )
       const listing = await screen.findByRole(
         'link',
         { name: /Tin cá nhân đang ẩn/ },
         { timeout: 4000 },
       )
+      expect(screen.queryByRole('link', { name: 'Sản phẩm của tôi' })).not.toBeInTheDocument()
       expect(listing).toHaveAttribute('href', `/products/${product.id}`)
       expect(listing).toHaveTextContent('Đang ẩn')
 

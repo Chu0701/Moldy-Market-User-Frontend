@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig(({ mode }) => {
   const root = fileURLToPath(new URL('.', import.meta.url))
   const env = loadEnv(mode, root, 'API_')
+  const proxyTarget = env.API_PROXY_TARGET || 'http://localhost:8080'
 
   return {
     plugins: [react(), tailwindcss()],
@@ -32,13 +33,20 @@ export default defineConfig(({ mode }) => {
       proxy: {
         // Keep SPA /chat and /chat/:conversationId routes outside the SockJS proxy.
         '^/chat/(info|[0-9]{3}/)': {
-          target: env.API_PROXY_TARGET || 'http://localhost:8080',
+          target: proxyTarget,
           changeOrigin: true,
           ws: true,
         },
         '/api': {
-          target: env.API_PROXY_TARGET || 'http://localhost:8080',
+          target: proxyTarget,
           changeOrigin: true,
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => {
+              // Same-origin dev requests arrive via Vite; align Origin with target so
+              // Spring Security CORS does not reject alternate local dev ports (e.g. 5174).
+              proxyReq.setHeader('origin', proxyTarget)
+            })
+          },
         },
       },
     },

@@ -78,4 +78,39 @@ describe('ChatOfferCard', () => {
       expect(offerService.acceptOffer).toHaveBeenCalledWith({ offerId: 'offer-10' })
     })
   })
+
+  it('contains long product titles, notes, and accepted status rows inside min-w-0 layout wrappers', async () => {
+    offerService.getOfferDetail.mockResolvedValue({
+      id: 'offer-11',
+      negotiationId: 'neg-11',
+      productId: 'prod-11',
+      productTitle: 'Áo nhà vô địch Ngoại hạng anh mùa giải 2026-2027 bản đặc biệt giới hạn',
+      buyerId: 'buyer-1',
+      sellerId: 'seller-1',
+      originalPrice: 30_000,
+      price: 22_500,
+      side: 'BUYER',
+      status: 'ACCEPTED',
+      roundNumber: 1,
+      note: 'Ghi chú rất dài không làm tràn khung hiển thị trong cửa sổ trò chuyện',
+      acceptedExpiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    })
+
+    const { container } = renderCard({
+      offerId: 'offer-11',
+      userId: 'seller-1',
+      peerName: 'AK',
+      isMine: false,
+    })
+
+    expect(
+      await screen.findByText(
+        'Áo nhà vô địch Ngoại hạng anh mùa giải 2026-2027 bản đặc biệt giới hạn',
+      ),
+    ).toBeInTheDocument()
+    expect(container.querySelector('.chat-offer-card')).toBeInTheDocument()
+    expect(container.querySelector('.chat-offer-product')).toBeInTheDocument()
+    expect(container.querySelector('.offer-note-quote')).toBeInTheDocument()
+    expect(screen.getByText(/Đã đồng ý/)).toHaveClass('min-w-0', 'break-words')
+  })
 })

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -5,6 +6,7 @@ import { ProductPrice } from '@/components/common/ProductPrice'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
+import { useToast } from '@/components/feedback/toastContext'
 import { Button } from '@/components/ui/button'
 import { getCheckoutStage } from '@/features/checkout/checkoutPayment'
 import { isAmbiguousCheckoutError } from '@/features/checkout/checkoutPayment'
@@ -17,8 +19,20 @@ import { useCheckout } from '@/features/checkout/hooks/useCheckout'
 export function CheckoutPaymentPage() {
   const { checkoutGroupId } = useParams()
   const { t } = useTranslation()
+  const { pushToast } = useToast()
   const query = useCheckout(checkoutGroupId)
   const cancel = useCancelCheckout(checkoutGroupId)
+  const stage = query.data ? getCheckoutStage(query.data) : null
+  const prevStageRef = useRef(null)
+
+  useEffect(() => {
+    const prev = prevStageRef.current
+    if ((prev === 'bankPending' || prev === 'syncing') && stage === 'paid') {
+      pushToast(t('checkoutPayment.paidToast'), 'success')
+    }
+    prevStageRef.current = stage
+  }, [stage, pushToast, t])
+
   if (query.isPending) return <p role="status">{t('checkoutPayment.loading')}</p>
   if (query.error?.status === 403) return <ForbiddenState />
   if (query.error?.status === 404)
@@ -39,7 +53,6 @@ export function CheckoutPaymentPage() {
     )
 
   const checkout = query.data
-  const stage = getCheckoutStage(checkout)
   return (
     <section className="checkout-page" aria-labelledby="checkout-payment-title">
       <div className="order-heading">
