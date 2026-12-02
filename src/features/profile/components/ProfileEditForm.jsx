@@ -111,7 +111,9 @@ export function ProfileEditForm({ profile, onSaved }) {
           <MediaUploadButton
             purpose="USER_AVATAR"
             allowVideo={false}
-            resolveDownloadUrl={false}
+            // Resolve the stored file to a browser-viewable URL after upload,
+            // matching the product media flow.
+            resolveDownloadUrl
             showHint={false}
             disabled={isSubmitting || isUploadingAvatar}
             onUploadingChange={setIsUploadingAvatar}
@@ -119,7 +121,7 @@ export function ProfileEditForm({ profile, onSaved }) {
             onUploadResult={(result, file) => {
               setAvatarUploadError('')
               setValue('avatarFileId', result.fileId, { shouldDirty: true, shouldValidate: true })
-              setAvatarPreview(URL.createObjectURL(file))
+              setAvatarPreview(result.url || URL.createObjectURL(file))
             }}
           />
         </div>
