@@ -25,6 +25,14 @@ test('preserves absolute S3 signatures, backend URLs, query strings, and encoded
   )
 })
 
+test.each([
+  'http://images.example.test/avatar.png',
+  'https://example-presigned-s3-url.test/avatar.png?signature=abc',
+])('preserves absolute HTTP(S) avatar URLs exactly: %s', (url) => {
+  vi.stubEnv('VITE_API_BASE_URL', backend)
+  expect(normalizeFileUrl(url)).toBe(url)
+})
+
 test.each([null, undefined, ''])('returns empty values safely (%s)', (value) => {
   vi.stubEnv('VITE_API_BASE_URL', backend)
   expect(normalizeFileUrl(value)).toBe(value)
@@ -39,6 +47,11 @@ test('keeps blob and data URLs untouched', () => {
 test.each([`${backend}/`, backend])('supports an API base URL ending in slash: %s', (base) => {
   vi.stubEnv('VITE_API_BASE_URL', base)
   expect(normalizeFileUrl('/api/v1/files/123/view')).toBe(`${backend}/api/v1/files/123/view`)
+})
+
+test('normalizes leading and trailing slashes across the backend base and file path', () => {
+  vi.stubEnv('VITE_API_BASE_URL', `${backend}///`)
+  expect(normalizeFileUrl('/api/v1/files/123/view/')).toBe(`${backend}/api/v1/files/123/view/`)
 })
 
 test('leaves relative paths unchanged when no API base URL is configured', () => {

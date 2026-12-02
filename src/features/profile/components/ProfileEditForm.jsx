@@ -9,6 +9,7 @@ import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { Button } from '@/components/ui/button'
 import { useUpdateProfile } from '@/features/profile/hooks/useUpdateProfile'
 import { editProfileSchema } from '@/features/profile/schemas/editProfileSchema'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 /**
  * @param {{
@@ -94,7 +95,7 @@ export function ProfileEditForm({ profile, onSaved }) {
         <div className="flex flex-wrap items-center gap-4">
           {avatarPreview ? (
             <img
-              src={avatarPreview}
+              src={normalizeFileUrl(avatarPreview)}
               alt={profile.fullName}
               className="size-16 rounded-full border border-border object-cover"
             />
