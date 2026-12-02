@@ -1063,6 +1063,14 @@
   @apply rounded-lg border border-border bg-secondary px-4 py-3 text-sm font-medium tabular-nums;
 }
 
+.checkout-paid-banner {
+  @apply flex flex-col gap-3 rounded-xl border border-success/35 bg-success/10 p-4 text-foreground;
+}
+
+.checkout-paid-banner-head {
+  @apply flex items-start gap-2.5;
+}
+
 .store-order-toolbar {
   @apply grid gap-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-xs sm:grid-cols-[auto_minmax(12rem,16rem)_1fr] sm:items-center;
 }
@@ -1249,7 +1257,7 @@
   }
 
   .offer-note-quote {
-    @apply rounded-lg border border-border/80 bg-surface-subtle px-2.5 py-1.5 text-xs text-muted-foreground italic;
+    @apply min-w-0 rounded-lg border border-border/80 bg-surface-subtle px-2.5 py-1.5 text-xs break-words text-muted-foreground italic;
   }
 
   .offer-escrow-note {
@@ -1309,7 +1317,7 @@
   }
 
   .chat-offer-card {
-    @apply grid w-full max-w-xs gap-2.5 rounded-2xl border border-border bg-card p-3.5 shadow-xs sm:max-w-sm;
+    @apply grid w-full min-w-0 max-w-xs grid-cols-1 gap-2.5 overflow-hidden rounded-2xl border border-border bg-card p-3.5 shadow-xs sm:max-w-sm;
     animation: popover-drop 180ms var(--ease-out) both;
   }
 
@@ -1326,7 +1334,7 @@
   }
 
   .chat-offer-product {
-    @apply flex items-center gap-2.5 rounded-xl border border-border/80 bg-background p-2 transition-colors hover:border-foreground/30;
+    @apply flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border border-border/80 bg-background p-2 transition-colors hover:border-foreground/30;
   }
 
   .chat-pinned-offer {
@@ -1489,5 +1497,65 @@
 
   .offer-checkbox-field > input {
     @apply mt-0.5 size-4 shrink-0 accent-primary focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  .appraiser-shell {
+    @apply grid w-full items-start gap-6 pt-3 sm:pt-4 lg:grid-cols-[256px_minmax(0,1fr)] lg:gap-8;
+  }
+
+  .appraiser-sidebar {
+    @apply min-w-0 lg:sticky lg:top-24;
+  }
+
+  .appraiser-sidebar-card {
+    @apply overflow-hidden rounded-2xl border border-border bg-card p-3 shadow-xs lg:p-3.5;
+  }
+
+  .appraiser-sidebar-identity {
+    @apply flex min-w-0 items-center gap-2.5 border-b border-border pb-3;
+  }
+
+  .appraiser-sidebar-nav {
+    @apply flex min-w-0 gap-1 overflow-x-auto pb-0.5 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0;
+  }
+
+  .appraiser-nav-item {
+    @apply inline-flex min-h-9 min-w-0 shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:w-full;
+  }
+
+  .appraiser-nav-item-active {
+    @apply bg-muted text-foreground;
+  }
+
+  .appraiser-nav-item-locked {
+    @apply cursor-not-allowed opacity-55 hover:bg-transparent hover:text-muted-foreground;
+  }
+
+  .appraiser-profile-grid {
+    @apply grid items-start gap-6 xl:grid-cols-[minmax(0,620px)_minmax(260px,1fr)];
+  }
+
+  .appraiser-profile-form {
+    @apply grid min-w-0 gap-6 rounded-2xl border border-border bg-card p-5 shadow-2xs sm:p-6;
+  }
+
+  .appraiser-preview-card {
+    @apply min-w-0 rounded-2xl border border-border bg-card p-5 shadow-2xs xl:sticky xl:top-24;
+  }
+
+  .appraiser-chip-picker {
+    @apply grid gap-3 rounded-xl border border-input bg-background p-3.5 transition-colors;
+  }
+
+  .appraiser-category-chip {
+    @apply inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors outline-none hover:border-foreground/45 hover:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .appraiser-category-chip-selected {
+    @apply border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary/90;
+  }
+
+  .appraiser-dropzone {
+    @apply rounded-xl border border-dashed border-input bg-surface-subtle p-4 transition-colors hover:border-foreground/45;
   }
 }

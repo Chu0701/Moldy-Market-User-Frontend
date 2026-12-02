@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
-  Tag,
   User,
   Wallet,
 } from 'lucide-react'
@@ -23,7 +22,7 @@ import { Link, NavLink, Outlet, useNavigation } from 'react-router'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Logo } from '@/components/common/Logo'
 import { ProductPrice } from '@/components/common/ProductPrice'
-import { normalizeFileUrl } from '@/services/files/fileUrl'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { HeaderSearchBar } from '@/components/navigation/HeaderSearchBar'
 import { useDetailsDismiss } from '@/hooks/useDetailsDismiss'
 import { cn } from '@/lib/utils'
@@ -132,7 +131,6 @@ export function MainLayout() {
   ]
 
   const sellingMenuLinks = [
-    { to: '/my-products', label: 'products.mine.title', icon: Tag },
     { to: '/appraisers', label: 'appraiserDirectory.title', icon: ShieldCheck },
     { to: '/appraisals', label: 'sellerAppraisals.title', icon: ShieldCheck },
     ...storeMenuLinks,
@@ -144,7 +142,6 @@ export function MainLayout() {
     { to: '/disputes', label: 'disputes.title', icon: AlertTriangle },
   ]
 
-  const userInitial = profile?.fullName?.trim().charAt(0).toUpperCase() || 'M'
   const trustTierKey =
     typeof profile?.trustPoints === 'number' ? getTrustTierKey(profile.trustPoints) : null
   const appraiserMenuLinks = profile
@@ -235,20 +232,7 @@ export function MainLayout() {
                     aria-label={t('profile.title')}
                     className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-full border border-border bg-surface-subtle p-1 pr-2 transition-colors outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
                   >
-                    {profile?.avatarUrl ? (
-                      <img
-                        src={normalizeFileUrl(profile.avatarUrl)}
-                        alt=""
-                        className="size-7 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-                      >
-                        {userInitial}
-                      </span>
-                    )}
+                    <UserAvatar src={profile?.avatarUrl} name={profile?.fullName} size="sm" />
                     <ChevronDown
                       aria-hidden="true"
                       className="size-3.5 text-muted-foreground transition-transform duration-150 group-open:rotate-180 motion-reduce:transform-none"
@@ -258,20 +242,7 @@ export function MainLayout() {
                   <div className="kn-popover-enter absolute right-0 z-40 mt-2 grid max-h-[80dvh] w-64 max-w-[calc(100vw-2rem)] gap-1 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg">
                     {profile?.fullName && (
                       <div className="flex items-center gap-2.5 border-b border-border px-2.5 py-2">
-                        {profile.avatarUrl ? (
-                          <img
-                            src={normalizeFileUrl(profile.avatarUrl)}
-                            alt=""
-                            className="size-9 shrink-0 rounded-full border border-border object-cover"
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-                          >
-                            {userInitial}
-                          </span>
-                        )}
+                        <UserAvatar src={profile.avatarUrl} name={profile.fullName} size="md" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-foreground">
                             {profile.fullName}

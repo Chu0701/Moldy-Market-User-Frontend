@@ -131,7 +131,7 @@ export function ChatMessage({
 
       {message.offerId ? (
         isMine ? (
-          <div className="flex flex-col items-end">
+          <div className="flex min-w-0 flex-col items-end">
             <ChatOfferCard
               offerId={message.offerId}
               userId={userId}

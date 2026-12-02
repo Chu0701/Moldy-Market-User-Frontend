@@ -197,6 +197,11 @@ test('only a new paid server response shows success and refreshes server-owned c
   await screen.findByRole('heading', { name: 'Chờ chuyển khoản' }, { timeout: 4000 })
   await user.click(screen.getByRole('button', { name: 'Cập nhật trạng thái' }))
   await screen.findByRole('heading', { name: 'Đã thanh toán' })
+  expect(screen.getByText('Thanh toán thành công')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Đi tới Đơn mua của tôi' })).toHaveAttribute(
+    'href',
+    '/orders',
+  )
   expect(
     screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),
   ).not.toBeInTheDocument()
