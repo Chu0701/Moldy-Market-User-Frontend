@@ -3,9 +3,23 @@ import axios from 'axios'
 import { ApiError } from '@/services/api/ApiError'
 import { getAccessToken } from '@/lib/tokenStorage'
 
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? ''
+const isDevelopment = import.meta.env.DEV
+
+if (!configuredApiBaseUrl && !isDevelopment) {
+  throw new Error('VITE_API_BASE_URL must be set to the backend origin in production builds')
+}
+
+if (configuredApiBaseUrl && !/^https?:\/\//i.test(configuredApiBaseUrl)) {
+  throw new Error('VITE_API_BASE_URL must be an absolute HTTP(S) backend origin')
+}
+
+// API paths already include /api or /api/v1, so configure only the backend origin.
+const apiBaseUrl = configuredApiBaseUrl.replace(/\/+$/, '')
+
 export const apiClient = axios.create({
-  // Services supply the complete path because Backend uses /api/v1 and /api.
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
+  // In development, Vite proxies these paths. Production must target the backend explicitly.
+  baseURL: apiBaseUrl,
   timeout: 15_000,
   headers: { Accept: 'application/json' },
 })
