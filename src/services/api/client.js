@@ -10,8 +10,11 @@ if (!configuredApiBaseUrl && !isDevelopment) {
   throw new Error('VITE_API_BASE_URL must be set to the backend origin in production builds')
 }
 
-if (configuredApiBaseUrl && !/^https?:\/\//i.test(configuredApiBaseUrl)) {
-  throw new Error('VITE_API_BASE_URL must be an absolute HTTP(S) backend origin')
+if (
+  configuredApiBaseUrl &&
+  !(isDevelopment ? /^https?:\/\//i : /^https:\/\//i).test(configuredApiBaseUrl)
+) {
+  throw new Error('VITE_API_BASE_URL must be an HTTPS backend origin for production builds')
 }
 
 // API paths already include /api or /api/v1, so configure only the backend origin.

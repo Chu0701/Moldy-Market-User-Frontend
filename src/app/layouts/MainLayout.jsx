@@ -155,12 +155,6 @@ export function MainLayout() {
         },
       ]
     : []
-  const adminAppraiserMenuLinks = profile?.roles?.includes('ADMIN')
-    ? [
-        { to: '/admin/appraisers', label: 'adminAppraisers.title', icon: ShieldCheck },
-        { to: '/admin/commissions', label: 'adminAppraisers.commissionsTitle', icon: ShieldCheck },
-      ]
-    : []
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
@@ -387,25 +381,6 @@ export function MainLayout() {
                                 isActive && 'bg-accent font-medium text-accent-foreground',
                               )
                             }
-                          >
-                            <Icon
-                              aria-hidden="true"
-                              className="size-4 shrink-0 text-muted-foreground"
-                            />
-                            <span>{t(label)}</span>
-                          </NavLink>
-                        ))}
-                      </div>
-                    )}
-
-                    {adminAppraiserMenuLinks.length > 0 && (
-                      <div className="grid gap-0.5 border-t border-border py-1">
-                        {adminAppraiserMenuLinks.map(({ to, label, icon: Icon }) => (
-                          <NavLink
-                            key={to}
-                            to={to}
-                            onClick={closeProfileMenu}
-                            className="inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <Icon
                               aria-hidden="true"

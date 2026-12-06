@@ -87,8 +87,8 @@ export function ChatMessage({
       ? t('chat.namedSelf', { name: senderName })
       : t('chat.you')
     : (senderName ?? t('chat.peer'))
-  const isImageWithUrl = message.type === 'IMAGE' && Boolean(message.attachmentUrl)
   const attachmentUrl = normalizeFileUrl(message.attachmentUrl)
+  const isImageWithUrl = message.type === 'IMAGE' && Boolean(attachmentUrl)
   const content =
     message.type === 'TEXT'
       ? message.content || t('chat.emptyText')

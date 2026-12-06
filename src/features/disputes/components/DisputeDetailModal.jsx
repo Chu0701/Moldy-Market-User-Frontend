@@ -250,25 +250,28 @@ export function DisputeDetailModal({ summary, onClose }) {
                     {t('disputes.evidenceTitle', { count: detail.imageUrls.length })}
                   </h3>
                   <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-                    {detail.imageUrls.map((url, index) => (
-                      <a
-                        key={`${url}-${index}`}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <ImageWithFallback
-                          src={url}
-                          alt={t('disputes.evidenceAlt', { index: index + 1 })}
-                          compact
-                          className="size-full transition-transform duration-150 group-hover:scale-105"
-                        />
-                        <span className="sr-only">
-                          {t('disputes.openEvidence', { index: index + 1 })}
-                        </span>
-                      </a>
-                    ))}
+                    {detail.imageUrls
+                      .map(normalizeFileUrl)
+                      .filter(Boolean)
+                      .map((url, index) => (
+                        <a
+                          key={`${url}-${index}`}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group relative aspect-square overflow-hidden rounded-lg border border-border bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <ImageWithFallback
+                            src={url}
+                            alt={t('disputes.evidenceAlt', { index: index + 1 })}
+                            compact
+                            className="size-full transition-transform duration-150 group-hover:scale-105"
+                          />
+                          <span className="sr-only">
+                            {t('disputes.openEvidence', { index: index + 1 })}
+                          </span>
+                        </a>
+                      ))}
                   </div>
                 </div>
               )}
@@ -328,3 +331,4 @@ export function DisputeDetailModal({ summary, onClose }) {
     </div>
   )
 }
+import { normalizeFileUrl } from '@/services/files/fileUrl'

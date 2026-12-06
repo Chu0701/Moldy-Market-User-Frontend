@@ -1326,6 +1326,7 @@
   },
   "pagination": {
     "label": "Product pagination",
+    "reviewsLabel": "Review pagination",
     "previous": "Previous",
     "next": "Next",
     "page": "Page {{page}}",

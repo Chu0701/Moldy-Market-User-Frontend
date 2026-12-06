@@ -3,6 +3,7 @@ import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '@/components/feedback/EmptyState'
+import { PaginationBar } from '@/components/common/PaginationBar'
 import { ReviewDistributionFilter } from '@/features/reviews/components/ReviewDistributionFilter'
 import { filterReviews } from '@/features/reviews/filterReviews'
 import { useStoreReviews } from '@/features/reviews/hooks/useReviews'
@@ -13,20 +14,31 @@ const STARS = [1, 2, 3, 4, 5]
 /** @param {{ storeId?: string | null }} props */
 export function StoreReviewsSection({ storeId }) {
   const { t, i18n } = useTranslation()
-  const query = useStoreReviews(storeId)
+  const [page, setPage] = useState(1)
   const [activeFilter, setActiveFilter] = useState('all')
+  const query = useStoreReviews(storeId, { page, filter: activeFilter })
 
   if (!storeId || !query.isSuccess) {
     return null
   }
 
-  const { averageRating = 0, reviewCount = 0, reviews = [] } = query.data ?? {}
+  const {
+    averageRating = 0,
+    reviewCount = 0,
+    reviews = [],
+    countsByRating,
+    commentCount,
+    filteredCount,
+    hasNext,
+  } = query.data ?? {}
 
   if (reviewCount === 0) {
     return null
   }
 
-  const visibleReviews = filterReviews(reviews, activeFilter)
+  const visibleReviews = countsByRating
+    ? reviews
+    : filterReviews(reviews, activeFilter).slice(0, 12)
 
   return (
     <section
@@ -52,8 +64,13 @@ export function StoreReviewsSection({ storeId }) {
         averageRating={averageRating}
         reviewCount={reviewCount}
         reviews={reviews}
+        countsByRating={countsByRating}
+        commentCount={commentCount}
         activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
+        onFilterChange={(filter) => {
+          setPage(1)
+          setActiveFilter(filter)
+        }}
         showSummaryScore
       />
 
@@ -64,7 +81,7 @@ export function StoreReviewsSection({ storeId }) {
         />
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {visibleReviews.slice(0, 12).map((review) => (
+          {visibleReviews.map((review) => (
             <li
               key={review.id}
               className="grid gap-2.5 rounded-xl border border-border bg-surface-subtle p-4"
@@ -126,6 +143,16 @@ export function StoreReviewsSection({ storeId }) {
             </li>
           ))}
         </ul>
+      )}
+      {(hasNext || page > 1) && (
+        <PaginationBar
+          label={t('pagination.reviewsLabel')}
+          page={page}
+          hasNext={hasNext}
+          totalElements={filteredCount ?? 0}
+          disabled={query.isPlaceholderData}
+          onPageChange={setPage}
+        />
       )}
     </section>
   )

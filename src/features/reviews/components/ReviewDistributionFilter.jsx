@@ -7,12 +7,14 @@ const DISTRIBUTION_LEVELS = [5, 4, 3, 2, 1]
 
 /**
  * Interactive 5★ → 1★ distribution bar chart + filter chips (`Tất cả`, `5★`..`1★`, `Có bình luận`).
- * Clicking either a distribution bar or a filter chip filters the review list client-side.
+ * Clicking a distribution bar or filter chip updates the review list.
  *
  * @param {{
  *   averageRating: number,
  *   reviewCount: number,
  *   reviews: Array<{ rating: number, comment?: string | null }>,
+ *   countsByRating?: Record<number, number>,
+ *   commentCount?: number,
  *   activeFilter: 'all' | 'withComment' | number,
  *   onFilterChange: (next: 'all' | 'withComment' | number) => void,
  *   showSummaryScore?: boolean,
@@ -22,16 +24,21 @@ export function ReviewDistributionFilter({
   averageRating = 0,
   reviewCount = 0,
   reviews = [],
+  countsByRating,
+  commentCount,
   activeFilter,
   onFilterChange,
   showSummaryScore = false,
 }) {
   const { t } = useTranslation()
   const totalBase = reviewCount > 0 ? reviewCount : reviews.length
-  const withCommentCount = reviews.filter((item) => Boolean(item.comment?.trim())).length
+  const withCommentCount =
+    commentCount ?? reviews.filter((item) => Boolean(item.comment?.trim())).length
 
   const countsByStar = DISTRIBUTION_LEVELS.reduce((acc, level) => {
-    acc[level] = reviews.filter((item) => item.rating === level).length
+    acc[level] = countsByRating
+      ? (countsByRating[level] ?? 0)
+      : reviews.filter((item) => item.rating === level).length
     return acc
   }, {})
 
@@ -125,7 +132,7 @@ export function ReviewDistributionFilter({
           )}
         >
           <span>{t('reviews.filters.all')}</span>
-          <span className="opacity-75 tabular-nums">({reviews.length})</span>
+          <span className="opacity-75 tabular-nums">({totalBase})</span>
         </button>
 
         {DISTRIBUTION_LEVELS.map((level) => {

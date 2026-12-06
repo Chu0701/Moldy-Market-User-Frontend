@@ -20,7 +20,7 @@ import { normalizeFileUrl } from '@/services/files/fileUrl'
 export function ProfileEditForm({ profile, onSaved }) {
   const { t } = useTranslation()
   const { mutateAsync, error } = useUpdateProfile()
-  const [avatarPreview, setAvatarPreview] = useState(profile.avatarUrl ?? '')
+  const [avatarPreview, setAvatarPreview] = useState(() => normalizeFileUrl(profile.avatarUrl))
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [avatarUploadError, setAvatarUploadError] = useState('')
   const {
@@ -95,7 +95,7 @@ export function ProfileEditForm({ profile, onSaved }) {
         <div className="flex flex-wrap items-center gap-4">
           {avatarPreview ? (
             <img
-              src={normalizeFileUrl(avatarPreview)}
+              src={avatarPreview}
               alt={profile.fullName}
               className="size-16 rounded-full border border-border object-cover"
             />
@@ -121,7 +121,7 @@ export function ProfileEditForm({ profile, onSaved }) {
             onUploadResult={(result, file) => {
               setAvatarUploadError('')
               setValue('avatarFileId', result.fileId, { shouldDirty: true, shouldValidate: true })
-              setAvatarPreview(result.url || URL.createObjectURL(file))
+              setAvatarPreview(normalizeFileUrl(result.url) || URL.createObjectURL(file))
             }}
           />
         </div>

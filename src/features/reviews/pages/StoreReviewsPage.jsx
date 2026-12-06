@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { EmptyState } from '@/components/feedback/EmptyState'
+import { PaginationBar } from '@/components/common/PaginationBar'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { useToast } from '@/components/feedback/toastContext'
@@ -21,9 +22,10 @@ export function StoreReviewsPage() {
   const { pushToast } = useToast()
   const storeQuery = useMyStore()
   const storeId = storeQuery.data?.id
-  const reviewsQuery = useStoreReviews(storeId)
-  const replyMutation = useReplyToStoreReview(storeId)
+  const [page, setPage] = useState(1)
   const [activeFilter, setActiveFilter] = useState('all')
+  const reviewsQuery = useStoreReviews(storeId, { page, filter: activeFilter })
+  const replyMutation = useReplyToStoreReview(storeId)
   const [replyingId, setReplyingId] = useState(null)
   const [replyDraft, setReplyDraft] = useState('')
 
@@ -72,10 +74,20 @@ export function StoreReviewsPage() {
     )
   }
 
-  const { averageRating = 0, reviewCount = 0, reviews = [] } = reviewsQuery.data ?? {}
-  const positiveCount = reviews.filter((item) => item.rating >= 4).length
+  const {
+    averageRating = 0,
+    reviewCount = 0,
+    reviews = [],
+    countsByRating,
+    commentCount,
+    filteredCount,
+    hasNext,
+  } = reviewsQuery.data ?? {}
+  const positiveCount = countsByRating
+    ? (countsByRating[4] ?? 0) + (countsByRating[5] ?? 0)
+    : reviews.filter((item) => item.rating >= 4).length
   const positivePercent = reviewCount > 0 ? Math.round((positiveCount / reviewCount) * 100) : 0
-  const visibleReviews = filterReviews(reviews, activeFilter)
+  const visibleReviews = countsByRating ? reviews : filterReviews(reviews, activeFilter)
 
   function openReplyEditor(review) {
     setReplyingId(review.id)
@@ -155,8 +167,13 @@ export function StoreReviewsPage() {
             averageRating={averageRating}
             reviewCount={reviewCount}
             reviews={reviews}
+            countsByRating={countsByRating}
+            commentCount={commentCount}
             activeFilter={activeFilter}
-            onFilterChange={setActiveFilter}
+            onFilterChange={(filter) => {
+              setPage(1)
+              setActiveFilter(filter)
+            }}
           />
 
           {visibleReviews.length === 0 ? (
@@ -276,24 +293,20 @@ export function StoreReviewsPage() {
                         </div>
                       </form>
                     ) : (
-                      <div className="pt-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 gap-1.5 text-xs"
-                          onClick={() => openReplyEditor(review)}
-                        >
-                          <MessageSquareReply aria-hidden="true" className="size-3.5" />
-                          <span>
-                            {t(
-                              review.sellerReply
-                                ? 'reviews.reply.editAction'
-                                : 'reviews.reply.action',
-                            )}
-                          </span>
-                        </Button>
-                      </div>
+                      !review.sellerReply && (
+                        <div className="pt-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1.5 text-xs"
+                            onClick={() => openReplyEditor(review)}
+                          >
+                            <MessageSquareReply aria-hidden="true" className="size-3.5" />
+                            <span>{t('reviews.reply.action')}</span>
+                          </Button>
+                        </div>
+                      )
                     )}
                   </li>
                 )
@@ -301,6 +314,16 @@ export function StoreReviewsPage() {
             </ul>
           )}
         </>
+      )}
+      {(hasNext || page > 1) && (
+        <PaginationBar
+          label={t('pagination.reviewsLabel')}
+          page={page}
+          hasNext={hasNext}
+          totalElements={filteredCount ?? 0}
+          disabled={reviewsQuery.isPlaceholderData}
+          onPageChange={setPage}
+        />
       )}
     </section>
   )

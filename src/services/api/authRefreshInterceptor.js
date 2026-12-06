@@ -2,6 +2,15 @@ import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/tokenSto
 import { refreshSession } from '@/services/auth/authService'
 import { apiClient } from '@/services/api/client'
 
+function readSubject(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(payload)).sub
+  } catch {
+    return undefined
+  }
+}
+
 /** @param {() => void} onSessionExpired */
 export function installAuthRefreshInterceptor(onSessionExpired) {
   let lastRotation
@@ -23,6 +32,11 @@ export function installAuthRefreshInterceptor(onSessionExpired) {
       }
 
       if (getAccessToken() !== previousToken) return undefined
+      const subject = readSubject(previousToken)
+      if (subject && session.userId !== subject) {
+        expireSession(previousToken)
+        return undefined
+      }
 
       setAccessToken(session.accessToken)
       lastRotation = { from: previousToken, to: session.accessToken }

@@ -1316,6 +1316,7 @@
   },
   "pagination": {
     "label": "Phân trang sản phẩm",
+    "reviewsLabel": "Phân trang đánh giá",
     "previous": "Trước",
     "next": "Sau",
     "page": "Trang {{page}}",
