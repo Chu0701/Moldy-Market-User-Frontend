@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 /**
  * @param {{
  *   page: number,
+ *   label?: string,
  *   hasNext: boolean,
  *   totalElements: number,
  *   totalCapped?: boolean,
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button'
 
 export function PaginationBar({
   page,
+  label,
   hasNext,
   totalElements,
   totalCapped = false,
@@ -26,7 +28,7 @@ export function PaginationBar({
   const total = new Intl.NumberFormat(i18n.resolvedLanguage).format(totalElements)
 
   return (
-    <nav className="pagination-bar" aria-label={t('pagination.label')}>
+    <nav className="pagination-bar" aria-label={label ?? t('pagination.label')}>
       <p>{totalCapped ? t('pagination.cappedResults') : t('pagination.results', { total })}</p>
 
       <div className="pagination-controls">

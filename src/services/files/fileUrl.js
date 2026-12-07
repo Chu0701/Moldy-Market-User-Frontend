@@ -1,28 +1,34 @@
-/** Convert backend-relative file URLs to absolute URLs while preserving external URLs. */
+/** Validate remote media URLs without re-encoding signed HTTP(S) links. */
 export function normalizeFileUrl(value) {
-  if (typeof value !== 'string' || !value.trim()) return value
+  if (value == null || value === '') return value
+  if (typeof value !== 'string' || !value.trim()) return undefined
 
   const url = value.trim()
-  if (/^(?:blob:|data:)/i.test(url)) return value
-
-  try {
-    // Absolute URLs (including signed S3 URLs) must remain byte-for-byte unchanged.
-    if (/^[a-z][a-z\d+.-]*:/i.test(url) || url.startsWith('//')) return value
-  } catch {
-    return value
+  if (
+    url.startsWith('//') ||
+    url.includes('\\') ||
+    [...url].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
+  ) {
+    return undefined
+  }
+  if (/^[a-z][a-z\d+.-]*:/i.test(url)) {
+    try {
+      const parsed = new URL(url)
+      return /^https?:\/\//i.test(url) && !parsed.username && !parsed.password ? url : undefined
+    } catch {
+      return undefined
+    }
   }
 
   const baseUrl = import.meta.env.VITE_API_BASE_URL
-  if (typeof baseUrl !== 'string' || !baseUrl.trim()) return value
+  const path = url.startsWith('/') ? url : `/${url}`
+  if (typeof baseUrl !== 'string' || !baseUrl.trim()) return path
 
   try {
     const base = new URL(baseUrl)
-    if (!['http:', 'https:'].includes(base.protocol)) return value
-    // API paths are rooted at the backend host; normalize both /api/... and api/...
-    // without adding another API prefix or changing any query/encoded path content.
-    const path = url.startsWith('/') ? url : `/${url}`
+    if (!['http:', 'https:'].includes(base.protocol)) return undefined
     return new URL(path, base.origin).toString()
   } catch {
-    return value
+    return undefined
   }
 }

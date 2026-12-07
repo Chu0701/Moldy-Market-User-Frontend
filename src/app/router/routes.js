@@ -185,37 +185,6 @@ export const routes = [
                 }),
               },
               {
-                path: 'admin/appraisers',
-                lazy: async () => ({
-                  Component: (await import('@/app/router/RequireAdminRole')).RequireAdminRole,
-                }),
-                children: [
-                  {
-                    index: true,
-                    lazy: async () => ({
-                      Component: (await import('@/features/appraiser/pages/AdminAppraisersPage'))
-                        .AdminAppraisersPage,
-                    }),
-                  },
-                ],
-              },
-              {
-                path: 'admin/commissions',
-                lazy: async () => ({
-                  Component: (await import('@/app/router/RequireAdminRole')).RequireAdminRole,
-                }),
-                children: [
-                  {
-                    index: true,
-                    lazy: async () => ({
-                      Component: (
-                        await import('@/features/appraiser/pages/AdminCommissionUnavailablePage')
-                      ).AdminCommissionUnavailablePage,
-                    }),
-                  },
-                ],
-              },
-              {
                 path: 'appraiser',
                 Component: AppraiserLayout,
                 children: [

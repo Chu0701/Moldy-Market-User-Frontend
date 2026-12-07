@@ -2,17 +2,17 @@
 
 ## Stack và cấu trúc
 
-| Hạng mục | Quan sát source |
-|---|---|
-| Framework / language | React 19, JavaScript ES modules, JSDoc; không có TypeScript. |
-| Build / package | Vite 8, npm, `package-lock.json`; alias `@` → `src`. |
-| Routing | React Router 7 `createBrowserRouter` (xem `src/app/router/routes.js`), lazy import các page, error boundary và hydrate fallback. |
-| Server state | TanStack Query trong `src/app/providers/queryClient.js`; query/mutation hooks nằm trong feature. |
-| Client state | `src/state/` chưa có state store; local UI state chủ yếu dùng React. Local storage có token và các tiện ích gần đây/so sánh. |
-| HTTP | Axios instance trong `src/services/api/client.js`, envelope unwrap, ApiError, pagination adapters và refresh interceptor. |
-| Forms / validation | React Hook Form, Zod 4, resolver; schema theo feature. |
-| UI / localization | Tailwind 4, shared feedback/common components, i18next với `vi`/`en`. |
-| Test | Vitest + Testing Library + jsdom; test nằm cạnh module. |
+| Hạng mục             | Quan sát source                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Framework / language | React 19, JavaScript ES modules, JSDoc; không có TypeScript.                                                                     |
+| Build / package      | Vite 8, npm, `package-lock.json`; alias `@` → `src`.                                                                             |
+| Routing              | React Router 7 `createBrowserRouter` (xem `src/app/router/routes.js`), lazy import các page, error boundary và hydrate fallback. |
+| Server state         | TanStack Query trong `src/app/providers/queryClient.js`; query/mutation hooks nằm trong feature.                                 |
+| Client state         | `src/state/` chưa có state store; local UI state chủ yếu dùng React. Local storage có token và các tiện ích gần đây/so sánh.     |
+| HTTP                 | Axios instance trong `src/services/api/client.js`, envelope unwrap, ApiError, pagination adapters và refresh interceptor.        |
+| Forms / validation   | React Hook Form, Zod 4, resolver; schema theo feature.                                                                           |
+| UI / localization    | Tailwind 4, shared feedback/common components, i18next với `vi`/`en`.                                                            |
+| Test                 | Vitest + Testing Library + jsdom; test nằm cạnh module.                                                                          |
 
 ## Đánh giá
 

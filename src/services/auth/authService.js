@@ -1,5 +1,11 @@
 import { apiClient } from '@/services/api/client'
 import { unwrap } from '@/services/api/unwrap'
+import {
+  announceSessionChange,
+  getSessionRevision,
+  setAccessToken,
+  withSessionLock,
+} from '@/lib/tokenStorage'
 
 const authRequestConfig = {
   headers: { 'X-Moldy-Auth': '1' },
@@ -21,25 +27,45 @@ const authRequestConfig = {
  * @returns {Promise<AccessTokenResponse | undefined>}
  */
 export async function login({ email, password }) {
-  const response = await apiClient.post(
-    '/api/v1/auth/login',
-    { email, password },
-    authRequestConfig,
-  )
-
-  return unwrap(response)
+  return withSessionLock(async () => {
+    const response = await apiClient.post(
+      '/api/v1/auth/login',
+      { email, password },
+      authRequestConfig,
+    )
+    const session = unwrap(response)
+    announceSessionChange()
+    return session
+  })
 }
 
 /** @returns {Promise<AccessTokenResponse | undefined?} */
 export async function refreshSession() {
-  const response = await apiClient.post('/api/v1/auth/refresh', undefined, authRequestConfig)
+  return withSessionLock(async () =>
+    unwrap(await apiClient.post('/api/v1/auth/refresh', undefined, authRequestConfig)),
+  )
+}
 
-  return unwrap(response)
+export async function restoreSession() {
+  const revision = getSessionRevision()
+  try {
+    const session = await refreshSession()
+    if (getSessionRevision() === revision && session?.accessToken) {
+      setAccessToken(session.accessToken)
+    }
+  } catch {
+    // Anonymous users and expired sessions start signed out.
+  }
 }
 
 export async function logout() {
-  const response = await apiClient.post('/api/v1/auth/logout', undefined, authRequestConfig)
-  unwrap(response)
+  return withSessionLock(async () => {
+    try {
+      unwrap(await apiClient.post('/api/v1/auth/logout', undefined, authRequestConfig))
+    } finally {
+      announceSessionChange()
+    }
+  })
 }
 
 /**

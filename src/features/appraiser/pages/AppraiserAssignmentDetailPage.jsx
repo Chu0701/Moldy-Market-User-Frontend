@@ -29,15 +29,6 @@ import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatter
 import { uploadMediaFile } from '@/services/files/fileUploadService'
 import { normalizeFileUrl } from '@/services/files/fileUrl'
 
-function safeEvidenceHref(value) {
-  try {
-    const url = new URL(normalizeFileUrl(value))
-    return ['https:', 'http:'].includes(url.protocol) ? url.toString() : null
-  } catch {
-    return null
-  }
-}
-
 export function AppraiserAssignmentDetailPage() {
   const { t, i18n } = useTranslation()
   const { assignmentId } = useParams()
@@ -381,7 +372,7 @@ export function AppraiserAssignmentDetailPage() {
                               </h3>
                               <ul className="mt-2 space-y-1.5 text-sm">
                                 {urls.map((url) => {
-                                  const href = safeEvidenceHref(url)
+                                  const href = normalizeFileUrl(url)
                                   return (
                                     <li key={url} className="break-all">
                                       {href ? (
@@ -414,7 +405,7 @@ export function AppraiserAssignmentDetailPage() {
                           media.viewUrl && (
                             <a
                               key={media.fileId}
-                              href={safeEvidenceHref(media.viewUrl) ?? undefined}
+                              href={normalizeFileUrl(media.viewUrl)}
                               target="_blank"
                               rel="noreferrer"
                               className="break-all text-sm underline"

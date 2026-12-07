@@ -6,16 +6,16 @@
 
 ## Đánh giá theo nhóm
 
-| Nhóm | Status | Ghi nhận |
-|---|---|---|
-| Consistency / shared design | PARTIAL | Có token/shared components; không thực hiện visual comparison toàn bộ page. |
-| Responsive mobile/tablet/desktop | NOT VERIFIED | Chưa mở app ở viewport và không có E2E screenshot audit. Một số danh sách/bảng cần kiểm tra overflow, modal, chat, checkout. |
-| Accessibility | PARTIAL / NOT VERIFIED | Có dùng label/heading/role=status/alert ở nhiều form/page; chưa chạy axe/screen reader/keyboard toàn bộ. Contrast/focus không được đo tự động. |
-| Loading/error/empty/unauthorized | PARTIAL | Có shared components; kiểm thử chủ yếu tại unit/component boundary, không cover mọi page/error API thật. |
-| Search/filter/pagination | PARTIAL | Search product, filter, pagination có implementation; sorting/debounce/query contract cần xác minh toàn flow. |
-| Interaction | PARTIAL | Có native `window.confirm` ở một số hành động; xác nhận UI consistency và keyboard behavior còn thiếu. |
-| i18n | PARTIAL | Có vi/en; không chạy parity/format audit độc lập trong đợt này. Một vài input placeholder literal trong UI. |
-| Category/detail | PARTIAL | Source hiện có CategoryPage và ProductDetailPage thật; khác với snapshot lịch sử doc 14, cần xác minh live API thay vì coi tài liệu cũ là source hiện hành. |
+| Nhóm                             | Status                 | Ghi nhận                                                                                                                                                    |
+| -------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Consistency / shared design      | PARTIAL                | Có token/shared components; không thực hiện visual comparison toàn bộ page.                                                                                 |
+| Responsive mobile/tablet/desktop | NOT VERIFIED           | Chưa mở app ở viewport và không có E2E screenshot audit. Một số danh sách/bảng cần kiểm tra overflow, modal, chat, checkout.                                |
+| Accessibility                    | PARTIAL / NOT VERIFIED | Có dùng label/heading/role=status/alert ở nhiều form/page; chưa chạy axe/screen reader/keyboard toàn bộ. Contrast/focus không được đo tự động.              |
+| Loading/error/empty/unauthorized | PARTIAL                | Có shared components; kiểm thử chủ yếu tại unit/component boundary, không cover mọi page/error API thật.                                                    |
+| Search/filter/pagination         | PARTIAL                | Search product, filter, pagination có implementation; sorting/debounce/query contract cần xác minh toàn flow.                                               |
+| Interaction                      | PARTIAL                | Có native `window.confirm` ở một số hành động; xác nhận UI consistency và keyboard behavior còn thiếu.                                                      |
+| i18n                             | PARTIAL                | Có vi/en; không chạy parity/format audit độc lập trong đợt này. Một vài input placeholder literal trong UI.                                                 |
+| Category/detail                  | PARTIAL                | Source hiện có CategoryPage và ProductDetailPage thật; khác với snapshot lịch sử doc 14, cần xác minh live API thay vì coi tài liệu cũ là source hiện hành. |
 
 ## Findings
 

@@ -38,10 +38,11 @@ test.each([null, undefined, ''])('returns empty values safely (%s)', (value) => 
   expect(normalizeFileUrl(value)).toBe(value)
 })
 
-test('keeps blob and data URLs untouched', () => {
+test('rejects non-HTTP remote file schemes and ambiguous paths', () => {
   vi.stubEnv('VITE_API_BASE_URL', backend)
-  expect(normalizeFileUrl('blob:http://localhost/abc')).toBe('blob:http://localhost/abc')
-  expect(normalizeFileUrl('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA')
+  expect(normalizeFileUrl('blob:http://localhost/abc')).toBeUndefined()
+  expect(normalizeFileUrl('data:image/png;base64,AAAA')).toBeUndefined()
+  expect(normalizeFileUrl('//other.example.test/photo.png')).toBeUndefined()
 })
 
 test.each([`${backend}/`, backend])('supports an API base URL ending in slash: %s', (base) => {

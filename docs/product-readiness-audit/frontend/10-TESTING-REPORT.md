@@ -6,13 +6,13 @@ Vitest + jsdom + React Testing Library được cấu hình trong `vite.config.j
 
 ## Commands
 
-| Command | Kết quả |
-|---|---|
-| `npm run build` | PASS; Vite 8.3.5 build thành công; chunk warning 664.30 kB. |
-| `npm run lint` | PASS với 0 error, 1 warning `react-hooks/incompatible-library` tại `src/features/products/components/ProductCreateForm.jsx:138` (`watch()` của RHF bị React Compiler skip memoization). |
+| Command                      | Kết quả                                                                                                                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`              | PASS; Vite 8.3.5 build thành công; chunk warning 664.30 kB.                                                                                                                               |
+| `npm run lint`               | PASS với 0 error, 1 warning `react-hooks/incompatible-library` tại `src/features/products/components/ProductCreateForm.jsx:138` (`watch()` của RHF bị React Compiler skip memoization).   |
 | `npm test -- --reporter=dot` | **PASS** — 81/81 test files, 558/558 tests, exit code 0; duration 93.13s. Vitest báo jsdom được tạo 81 lần, tổng 171.51s tracked time; đây là optimization note, không phải test failure. |
-| `npm run format:check` | Không chạy; yêu cầu audit không cần format, và tránh thay đổi file. |
-| Type check | Không có script TypeScript/typecheck; project JavaScript. |
+| `npm run format:check`       | Không chạy; yêu cầu audit không cần format, và tránh thay đổi file.                                                                                                                       |
+| Type check                   | Không có script TypeScript/typecheck; project JavaScript.                                                                                                                                 |
 
 ## Warnings đã thấy trong output test
 

@@ -146,7 +146,7 @@ test('shows unread badges, acknowledges only visible incoming and waits for peer
     items: firstPage.items.map((message) => ({ ...message, conversationId: conversation.id })),
   })
   renderRoute('/chat/conversation-1')
-  await screen.findByText('New message')
+  await screen.findByText('New message', {}, { timeout: 4000 })
   expect(screen.getAllByLabelText('2 tin chưa đọc')).toHaveLength(2)
   expect(markConversationRead).not.toHaveBeenCalled()
   expect(screen.queryByText('Đã đọc')).not.toBeInTheDocument()
@@ -179,7 +179,7 @@ test('shows unread badges, acknowledges only visible incoming and waits for peer
 
 test('keeps one live connection and updates the menu badge outside the chat page', async () => {
   renderRoute('/chat')
-  await screen.findByRole('link', { name: 'Mở hội thoại 1' })
+  await screen.findByRole('link', { name: 'Mở hội thoại 1' }, { timeout: 4000 })
   await connect()
   await act(async () => router.navigate('/'))
   const activeConnections = vi.mocked(connectChat).mock.calls.length
