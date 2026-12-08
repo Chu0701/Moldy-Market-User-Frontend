@@ -100,6 +100,12 @@ export const routes = [
             }),
           },
           {
+            path: 'about',
+            lazy: async () => ({
+              Component: (await import('@/features/system/pages/AboutPage')).AboutPage,
+            }),
+          },
+          {
             path: 'products',
             lazy: async () => ({
               Component: (await import('@/features/products/pages/ProductListPage'))
@@ -123,6 +129,13 @@ export const routes = [
             path: 'stores/:storeId',
             lazy: async () => ({
               Component: (await import('@/features/stores/pages/StorePublicPage')).StorePublicPage,
+            }),
+          },
+          {
+            path: 'appraisers/:appraiserId',
+            lazy: async () => ({
+              Component: (await import('@/features/appraiser/pages/PublicAppraiserPage'))
+                .PublicAppraiserPage,
             }),
           },
 
@@ -149,17 +162,17 @@ export const routes = [
             Component: RequireAuth,
             children: [
               {
+                path: 'product-reports',
+                lazy: async () => ({
+                  Component: (await import('@/features/products/pages/MyProductReportsPage'))
+                    .MyProductReportsPage,
+                }),
+              },
+              {
                 path: 'appraisers',
                 lazy: async () => ({
                   Component: (await import('@/features/appraiser/pages/AppraiserDirectoryPage'))
                     .AppraiserDirectoryPage,
-                }),
-              },
-              {
-                path: 'appraisers/:appraiserId',
-                lazy: async () => ({
-                  Component: (await import('@/features/appraiser/pages/PublicAppraiserPage'))
-                    .PublicAppraiserPage,
                 }),
               },
               {

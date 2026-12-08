@@ -1,0 +1,47 @@
+@layer components {
+  .about-page {
+    @apply mx-auto grid max-w-3xl gap-7 sm:gap-9;
+  }
+
+  .about-intro {
+    @apply grid gap-4 border-b border-border pb-7 sm:pb-9;
+  }
+
+  .about-intro h1 {
+    @apply scroll-mt-48 text-3xl leading-tight font-semibold outline-none sm:text-4xl md:scroll-mt-24;
+  }
+
+  .about-intro p {
+    @apply max-w-prose text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8;
+  }
+
+  .about-payment {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border border-warning/35 bg-warning/10 p-4 sm:gap-4 sm:p-6;
+  }
+
+  .about-payment > svg {
+    @apply mt-0.5 size-5 shrink-0 text-warning;
+  }
+
+  .about-payment h2,
+  .about-data h2 {
+    @apply text-xl leading-snug font-semibold sm:text-2xl;
+  }
+
+  .about-payment p,
+  .about-data p {
+    @apply mt-2 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7;
+  }
+
+  .about-payment .about-payment-action {
+    @apply font-semibold text-foreground;
+  }
+
+  .about-data {
+    @apply grid items-baseline gap-x-8 gap-y-2 border-t border-border pt-6 sm:grid-cols-[12rem_minmax(0,1fr)];
+  }
+
+  .about-data p:first-child {
+    @apply mt-0;
+  }
+}

@@ -25,7 +25,7 @@ function renderMessageContent(text) {
           <span key={index}>
             <Link
               to={`${parsed.pathname}${parsed.search}${parsed.hash}`}
-              className="underline underline-offset-2 break-all hover:opacity-80"
+              className="underline underline-offset-2 break-words hover:opacity-80"
             >
               {trimmed}
             </Link>
@@ -39,7 +39,7 @@ function renderMessageContent(text) {
             href={trimmed}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-2 break-all hover:opacity-80"
+            className="underline underline-offset-2 break-words hover:opacity-80"
           >
             {trimmed}
           </a>

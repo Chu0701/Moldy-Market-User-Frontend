@@ -107,17 +107,16 @@ export function OrderListPage() {
     )
   } else if (orders.length === 0) {
     content = (
-      <div className="grid justify-items-start gap-4">
-        <EmptyState
-          icon={Package}
-          title={t('orders.emptyTitle')}
-          description={t('orders.emptyDescription')}
-          className="w-full"
-        />
-        <Button asChild>
-          <Link to="/products">{t('orders.browseProducts')}</Link>
-        </Button>
-      </div>
+      <EmptyState
+        icon={Package}
+        title={t('orders.emptyTitle')}
+        description={t('orders.emptyDescription')}
+        action={
+          <Button asChild>
+            <Link to="/products">{t('orders.browseProducts')}</Link>
+          </Button>
+        }
+      />
     )
   } else {
     content = (
@@ -195,7 +194,7 @@ export function OrderListPage() {
           <div className="w-full min-w-0 lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:bg-card">
             <div
               aria-hidden="true"
-              className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase lg:grid lg:grid-cols-[136px_minmax(0,1fr)_124px_154px_150px] lg:items-center lg:gap-x-3"
+              className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid lg:grid-cols-[136px_minmax(0,1fr)_124px_154px_150px] lg:items-center lg:gap-x-3"
             >
               <span className="whitespace-nowrap">{t('storeOrders.columns.order')}</span>
               <span className="pr-3 whitespace-nowrap">{t('storeOrders.columns.product')}</span>
@@ -303,6 +302,7 @@ export function OrderListPage() {
                         <div className="order-4 flex items-center justify-start lg:order-3 lg:justify-end lg:pr-2">
                           <ProductPrice
                             value={order.totalAmount}
+                            maximumFractionDigits={0}
                             className={cn(
                               'text-sm font-bold whitespace-nowrap tabular-nums',
                               isClosed ? 'text-muted-foreground' : 'text-foreground',

@@ -15,6 +15,7 @@ import { MakeOfferButton } from '@/features/offers/components/MakeOfferButton'
 import { OfferCountdown } from '@/features/offers/components/OfferCountdown'
 import { useActiveProductOffer } from '@/features/offers/hooks/useOffers'
 import { getOfferErrorMessage } from '@/features/offers/offerErrorMessage'
+import { CatalogPriceReference } from '@/features/products/components/CatalogPriceReference'
 import { CompareToggleButton } from '@/features/products/components/CompareToggleButton'
 import { getProductMediaUrls } from '@/features/products/utils/productMedia'
 import { WishlistButton } from '@/features/wishlist/components/WishlistButton'
@@ -65,7 +66,17 @@ export function ProductPurchaseBox({ product, canManage = false }) {
   if (isOwnProduct) {
     return (
       <div id="product-purchase-box" className="purchase-box">
-        <ProductPrice value={product.price} className="purchase-box-price" />
+        <ProductPrice
+          value={product.price}
+          maximumFractionDigits={0}
+          className="purchase-box-price"
+        />
+        {isActive && product.catalogVariantKey && (
+          <CatalogPriceReference variantKey={product.catalogVariantKey} />
+        )}
+        {product.status === 'PENDING_APPRAISAL' && (
+          <p className="purchase-unavailable-banner">{t('products.statuses.pendingAppraisal')}</p>
+        )}
         {product.storeId && (
           <div className="purchase-tier3-bar">
             <StoreChatButton key={`chat-${product.id}`} storeId={product.storeId} subtle />
@@ -80,6 +91,7 @@ export function ProductPurchaseBox({ product, canManage = false }) {
       <div id="product-purchase-box" className="purchase-box">
         <ProductPrice
           value={product.price}
+          maximumFractionDigits={0}
           className="purchase-box-price text-muted-foreground line-through"
         />
         <p className="purchase-unavailable-banner">
@@ -113,15 +125,28 @@ export function ProductPurchaseBox({ product, canManage = false }) {
             <div className="offer-price-pair">
               <ProductPrice
                 value={acceptedOffer.price}
+                maximumFractionDigits={0}
                 className="purchase-box-price text-success"
               />
-              <ProductPrice value={product.price} className="offer-price-original text-sm" />
+              <ProductPrice
+                value={product.price}
+                maximumFractionDigits={0}
+                className="offer-price-original text-sm"
+              />
             </div>
           </div>
         ) : (
-          <ProductPrice value={product.price} className="purchase-box-price" />
+          <ProductPrice
+            value={product.price}
+            maximumFractionDigits={0}
+            className="purchase-box-price"
+          />
         )}
       </div>
+
+      {product.catalogVariantKey && (
+        <CatalogPriceReference variantKey={product.catalogVariantKey} />
+      )}
 
       {/* Tier 1: Primary purchase actions */}
       {acceptedOffer ? (
@@ -133,7 +158,8 @@ export function ProductPurchaseBox({ product, canManage = false }) {
         >
           <Zap aria-hidden="true" className="size-4" />
           <span>
-            {t('offers.actions.orderNowAtOffer')} · <ProductPrice value={acceptedOffer.price} />
+            {t('offers.actions.orderNowAtOffer')} ·{' '}
+            <ProductPrice value={acceptedOffer.price} maximumFractionDigits={0} />
           </span>
         </Button>
       ) : (

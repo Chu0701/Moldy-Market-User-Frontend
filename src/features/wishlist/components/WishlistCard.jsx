@@ -64,6 +64,7 @@ export function WishlistCard({
               </Link>
               <ProductPrice
                 value={product.price}
+                maximumFractionDigits={0}
                 className="block text-base font-semibold tabular-nums"
               />
               {product.status && product.status !== 'ACTIVE' && (

@@ -1,0 +1,175 @@
+@layer components {
+  .appraisal-list-row {
+    @apply flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5;
+  }
+
+  .appraisal-urgent-section {
+    @apply space-y-3 rounded-xl border border-warning/30 bg-warning/5 p-4;
+  }
+
+  .appraisal-urgent-row {
+    @apply flex min-w-0 flex-col gap-4 rounded-xl border border-warning/35 bg-card p-4 transition-colors hover:bg-surface-subtle sm:flex-row sm:items-center sm:justify-between sm:px-5;
+  }
+
+  .appraisal-row-meta {
+    @apply mt-2 flex flex-wrap items-end gap-x-5 gap-y-2 text-sm;
+  }
+
+  .appraisal-evidence-grid {
+    @apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4;
+  }
+
+  .appraisal-evidence-card {
+    @apply flex flex-col overflow-hidden rounded-xl border border-border bg-surface-subtle transition-colors hover:border-foreground/30;
+  }
+
+  .appraisal-evidence-thumb {
+    @apply relative aspect-square w-full overflow-hidden bg-muted;
+  }
+
+  .appraisal-evidence-thumb img {
+    @apply size-full object-cover transition-transform duration-200 hover:scale-[1.02];
+  }
+
+  .appraisal-disclosure > summary {
+    @apply w-fit cursor-pointer rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  }
+
+  .appraisal-tabs {
+    @apply flex flex-wrap gap-x-5 border-b border-border;
+  }
+
+  .appraisal-tabs > a,
+  .appraisal-tabs > button {
+    @apply -mb-px inline-flex min-h-11 items-center gap-2 border-b-2 border-transparent text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  }
+
+  .appraisal-tabs > a[aria-current='page'],
+  .appraisal-tabs > button[aria-selected='true'] {
+    @apply border-foreground text-foreground;
+  }
+
+  .appraisal-status {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface-subtle font-medium whitespace-nowrap text-foreground;
+  }
+
+  .appraisal-status-waiting {
+    @apply border-warning/30 bg-warning/10 text-warning;
+  }
+
+  .appraisal-status-info {
+    @apply border-info/30 bg-info/10 text-info;
+  }
+
+  .appraisal-status-success {
+    @apply border-success/30 bg-success/10 text-success;
+  }
+
+  .appraisal-status-neutral {
+    @apply border-border bg-muted text-muted-foreground;
+  }
+
+  .appraisal-status-restricted {
+    @apply border-destructive/30 bg-destructive/10 text-destructive;
+  }
+
+  .appraisal-status-dot {
+    @apply size-1.5 shrink-0 rounded-full bg-muted-foreground/70;
+  }
+
+  .appraisal-status-dot-info {
+    @apply bg-info;
+  }
+
+  .appraisal-status-dot-waiting {
+    @apply bg-warning;
+  }
+
+  .appraisal-status-dot-success {
+    @apply bg-success;
+  }
+
+  .appraisal-status-dot-neutral {
+    @apply bg-muted-foreground/70;
+  }
+
+  .appraisal-status-dot-restricted {
+    @apply bg-destructive;
+  }
+
+  .appraisal-notice {
+    @apply rounded-lg border border-border bg-surface-subtle p-3.5 text-sm text-foreground;
+  }
+
+  .appraisal-notice-warning {
+    @apply border-warning/40 bg-warning/10 text-foreground;
+  }
+
+  .appraisal-notice-success {
+    @apply border-success/35 bg-success/10 text-foreground;
+  }
+
+  .appraisal-notice-error {
+    @apply border-destructive/35 border-l-2 border-l-destructive bg-destructive/5;
+  }
+
+  .appraisal-stepper {
+    @apply flex items-start gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+  }
+
+  .appraisal-step {
+    @apply flex min-w-[6.5rem] flex-1 flex-col items-start gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs text-muted-foreground;
+  }
+
+  .appraisal-step-done {
+    @apply border-success/30 bg-success/5 text-foreground;
+  }
+
+  .appraisal-step-active {
+    @apply border-info/40 bg-info/10 font-medium text-foreground;
+  }
+
+  .appraisal-step-waiting {
+    @apply border-warning/40 bg-warning/10 font-medium text-foreground;
+  }
+
+  .appraisal-price-compare {
+    @apply grid gap-4 rounded-xl border border-border bg-surface-subtle p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:p-5;
+  }
+
+  .appraisal-checklist-grid {
+    @apply grid gap-2.5 sm:grid-cols-2;
+  }
+
+  .appraisal-checklist-item {
+    @apply rounded-lg border border-border bg-surface-subtle p-3;
+  }
+
+  .appraisal-dropzone {
+    @apply flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-subtle px-4 py-6 text-center transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  }
+
+  .appraisal-dropzone-active {
+    @apply border-foreground bg-muted/60;
+  }
+
+  .appraisal-lightbox-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-foreground/80 p-4 backdrop-blur-xs;
+  }
+
+  .appraisal-lightbox-panel {
+    @apply relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl;
+  }
+
+  .appraisal-sticky-bar {
+    @apply sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur-xs sm:static sm:mx-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none;
+  }
+
+  .appraisal-action-menu {
+    @apply relative inline-block;
+  }
+
+  .appraisal-action-popover {
+    @apply absolute right-0 z-30 mt-1.5 min-w-56 rounded-xl border border-border bg-popover p-1.5 shadow-lg;
+  }
+}

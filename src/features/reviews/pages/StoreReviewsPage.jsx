@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { useToast } from '@/components/feedback/toastContext'
 import { Button } from '@/components/ui/button'
+import { useSession } from '@/features/auth/hooks/useSession'
 import { ReviewDistributionFilter } from '@/features/reviews/components/ReviewDistributionFilter'
 import { filterReviews } from '@/features/reviews/filterReviews'
 import { useReplyToStoreReview, useStoreReviews } from '@/features/reviews/hooks/useReviews'
@@ -20,7 +21,9 @@ const STARS = [1, 2, 3, 4, 5]
 export function StoreReviewsPage() {
   const { t, i18n } = useTranslation()
   const { pushToast } = useToast()
-  const storeQuery = useMyStore()
+  const { profileQuery } = useSession()
+  const userId = profileQuery.data?.id
+  const storeQuery = useMyStore(userId)
   const storeId = storeQuery.data?.id
   const [page, setPage] = useState(1)
   const [activeFilter, setActiveFilter] = useState('all')
@@ -29,33 +32,44 @@ export function StoreReviewsPage() {
   const [replyingId, setReplyingId] = useState(null)
   const [replyDraft, setReplyDraft] = useState('')
 
-  if (storeQuery.isPending) {
+  if (profileQuery.isPending || storeQuery.isPending) {
     return <p role="status">{t('stores.loading')}</p>
   }
 
-  if (storeQuery.isError) {
-    if (storeQuery.error?.status === 403) return <ForbiddenState />
-    if (storeQuery.error?.status === 404) {
-      return (
-        <section className="grid gap-4">
-          <h1>{t('reviews.storeDashboardTitle')}</h1>
-          <EmptyState
-            title={t('stores.noStoreTitle')}
-            description={t('stores.noStoreDescription')}
-          />
-          <Button asChild className="justify-self-start">
-            <Link to="/open-store">{t('stores.open.title')}</Link>
-          </Button>
-        </section>
-      )
-    }
+  if (profileQuery.error?.status === 403 || storeQuery.error?.status === 403) {
+    return <ForbiddenState />
+  }
+
+  if (profileQuery.isError || storeQuery.isError) {
     return (
       <ErrorState
         title={t('stores.loadError')}
         description={t('feedback.checkBack')}
-        onRetry={() => void storeQuery.refetch()}
-        isRetrying={storeQuery.isFetching}
+        onRetry={() => {
+          void profileQuery.refetch()
+          void storeQuery.refetch()
+        }}
+        isRetrying={profileQuery.isFetching || storeQuery.isFetching}
       />
+    )
+  }
+
+  if (!storeQuery.data) {
+    return (
+      <section className="grid gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          {t('reviews.storeDashboardTitle')}
+        </h1>
+        <EmptyState
+          title={t('stores.noStoreTitle')}
+          description={t('stores.noStoreDescription')}
+          action={
+            <Button asChild>
+              <Link to="/open-store">{t('stores.open.title')}</Link>
+            </Button>
+          }
+        />
+      </section>
     )
   }
 
@@ -131,9 +145,7 @@ export function StoreReviewsPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-surface-subtle p-4">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            {t('reviews.averageRating')}
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">{t('reviews.averageRating')}</p>
           <p className="mt-2 flex items-center gap-2 text-2xl font-bold text-foreground tabular-nums">
             <Star aria-hidden="true" className="size-5 fill-warning text-warning" />
             <span>{Number(averageRating).toFixed(1)}</span>
@@ -142,16 +154,12 @@ export function StoreReviewsPage() {
         </div>
 
         <div className="rounded-xl border border-border bg-surface-subtle p-4">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            {t('reviews.totalReviews')}
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">{t('reviews.totalReviews')}</p>
           <p className="mt-2 text-2xl font-bold text-foreground tabular-nums">{reviewCount}</p>
         </div>
 
         <div className="rounded-xl border border-border bg-surface-subtle p-4">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            {t('reviews.positiveRate')}
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">{t('reviews.positiveRate')}</p>
           <p className="mt-2 text-2xl font-bold text-foreground tabular-nums">{positivePercent}%</p>
         </div>
       </div>

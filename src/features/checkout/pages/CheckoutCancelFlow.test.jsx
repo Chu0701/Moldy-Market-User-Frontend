@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter } from 'react-router'
@@ -115,7 +116,6 @@ beforeEach(async () => {
   vi.mocked(cancelMyOrder)
     .mockReset()
     .mockResolvedValue({ ...order, status: 'CANCELLED' })
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   vi.mocked(getMe).mockReset().mockResolvedValue(profile)
   vi.mocked(getCart).mockReset().mockResolvedValue(cart)
   vi.mocked(getProductById)
@@ -144,11 +144,19 @@ function open(path) {
   router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>,
   )
   return userEvent.setup()
 }
+const checkoutDialog = async () => within(await screen.findByRole('alertdialog'))
+const acceptCancel = async (user) =>
+  user.click((await checkoutDialog()).getByRole('button', { name: 'Hủy checkout' }))
+const dismissCancel = async (user) =>
+  user.click((await checkoutDialog()).getByRole('button', { name: 'Hủy', exact: true }))
+
 test('confirming one cancellation cancels the shared checkout, refreshes server data and preserves cart contents', async () => {
   const initial = { ...bank(), orders: [order, { ...order, id: 'order-2' }] }
   const cancelled = {
@@ -172,12 +180,12 @@ test('confirming one cancellation cancels the shared checkout, refreshes server 
     { name: 'Hủy checkout', exact: true },
     { timeout: 4000 },
   )
-  await user.dblClick(button)
-  expect(window.confirm).toHaveBeenCalledTimes(1)
-  expect(window.confirm.mock.calls[0][0]).toMatch(/2/)
+  await user.click(button)
+  expect((await checkoutDialog()).getByText('2 đơn trong lần đặt hàng')).toBeInTheDocument()
+  await user.dblClick((await checkoutDialog()).getByRole('button', { name: 'Hủy checkout' }))
   expect(cancelMyOrder).toHaveBeenCalledExactlyOnceWith({ orderId: 'order-1' })
   expect(screen.queryByAltText('Mã QR chuyển khoản của checkout')).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Đang hủy…' })).toBeDisabled()
+  expect((await checkoutDialog()).getByRole('button', { name: 'Đang xử lý…' })).toBeDisabled()
   vi.mocked(getCheckout).mockResolvedValue(cancelled)
   await act(async () => {
     finish({ ...order, status: 'CANCELLED' })
@@ -193,11 +201,11 @@ test('confirming one cancellation cancels the shared checkout, refreshes server 
 
 test('declining confirmation sends no cancellation and keeps the QR available', async () => {
   vi.mocked(getCheckout).mockResolvedValue(bank())
-  vi.mocked(window.confirm).mockReturnValue(false)
   const user = open('/checkout/checkout-1')
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
+  await dismissCancel(user)
   expect(cancelMyOrder).not.toHaveBeenCalled()
   expect(screen.getByAltText('Mã QR chuyển khoản của checkout')).toBeInTheDocument()
 })
@@ -229,8 +237,12 @@ test('payment winning the race refreshes paid state and never pretends cancellat
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
+  await acceptCancel(user)
+  expect(await (await checkoutDialog()).findByRole('alert')).toHaveTextContent(
+    'Trạng thái đã thay đổi',
+  )
+  await dismissCancel(user)
   await screen.findByRole('heading', { name: 'Đã thanh toán' })
-  expect(screen.getByRole('alert')).toHaveTextContent('Trạng thái đã thay đổi')
   expect(cancelMyOrder).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole('heading', { name: 'Checkout đã hủy' })).not.toBeInTheDocument()
 })
@@ -242,7 +254,9 @@ test('an uncertain cancellation is not retried and hides stale QR until a succes
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
-  await screen.findByText(/Chưa xác định kết quả hủy/)
+  await acceptCancel(user)
+  await (await checkoutDialog()).findByText(/Chưa xác định kết quả hủy/)
+  await dismissCancel(user)
   expect(screen.queryByAltText('Mã QR chuyển khoản của checkout')).not.toBeInTheDocument()
   expect(cancelMyOrder).toHaveBeenCalledTimes(1)
   await user.click(screen.getByRole('button', { name: 'Cập nhật trạng thái' }))
@@ -263,6 +277,7 @@ test('logout while cancellation is pending does not invalidate or restore the cl
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
+  await acceptCancel(user)
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   await act(async () => {
     clearAccessToken()
@@ -287,6 +302,7 @@ test('successful POST followed by failed GET keeps QR hidden until the canonical
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
+  await acceptCancel(user)
   await screen.findByText(/Chưa cập nhật được trạng thái/)
   expect(screen.queryByAltText('Mã QR chuyển khoản của checkout')).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Checkout đã hủy' })).not.toBeInTheDocument()
@@ -304,15 +320,17 @@ test('successful POST followed by failed GET keeps QR hidden until the canonical
 
 test('checks the current cached snapshot again after the confirmation dialog', async () => {
   vi.mocked(getCheckout).mockResolvedValue(bank())
-  vi.mocked(window.confirm).mockImplementation(() => {
-    client.setQueryData(['checkout', profile.id, 'checkout-1'], paid())
-    vi.mocked(getCheckout).mockResolvedValue(paid())
-    return true
-  })
   const user = open('/checkout/checkout-1')
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
+  await act(async () => {
+    client.setQueryData(['checkout', profile.id, 'checkout-1'], paid())
+    vi.mocked(getCheckout).mockResolvedValue(paid())
+  })
+  await acceptCancel(user)
+  await (await checkoutDialog()).findByRole('alert')
+  await dismissCancel(user)
   await screen.findByRole('heading', { name: 'Đã thanh toán' })
   expect(cancelMyOrder).not.toHaveBeenCalled()
 })

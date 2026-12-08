@@ -176,9 +176,14 @@ export function CartItemRow({
             <div className="offer-price-pair">
               <ProductPrice
                 value={acceptedOffer.price}
+                maximumFractionDigits={0}
                 className="text-base font-semibold tracking-tight text-success tabular-nums"
               />
-              <ProductPrice value={item.totalPrice} className="offer-price-original" />
+              <ProductPrice
+                value={item.totalPrice}
+                maximumFractionDigits={0}
+                className="offer-price-original"
+              />
             </div>
             <OfferCountdown
               targetIso={acceptedOffer.acceptedExpiresAt}
@@ -188,6 +193,7 @@ export function CartItemRow({
         ) : (
           <ProductPrice
             value={item.totalPrice}
+            maximumFractionDigits={0}
             className="mt-0.5 text-base font-semibold tracking-tight tabular-nums"
           />
         )}

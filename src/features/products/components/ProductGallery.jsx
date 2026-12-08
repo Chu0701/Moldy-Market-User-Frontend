@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Maximize2, Play, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ImageWithFallback } from '@/components/common/ImageWithFallback'
+import { cn } from '@/lib/utils'
 import { isVideoUrl } from '@/services/files/fileUploadService'
 import { normalizeFileUrl } from '@/services/files/fileUrl'
 
@@ -59,7 +60,7 @@ export function ProductGallery({ images = [], title, onMediaError }) {
             <ImageWithFallback
               src={activeMedia}
               alt={title}
-              className={activeMedia ? 'cursor-zoom-in' : undefined}
+              className={cn('bg-surface-subtle', activeMedia && 'cursor-zoom-in')}
               onError={onMediaError}
               onClick={() => {
                 if (activeMedia) setLightboxOpen(true)
@@ -127,7 +128,7 @@ export function ProductGallery({ images = [], title, onMediaError }) {
       )}
 
       {images.length > 0 && (
-        <p aria-live="polite">
+        <p aria-live="polite" className={!hasMultiple ? 'sr-only' : undefined}>
           {t('products.gallery.position', {
             current: activeIndex + 1,
             total: images.length,

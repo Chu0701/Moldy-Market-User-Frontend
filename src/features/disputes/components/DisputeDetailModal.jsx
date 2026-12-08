@@ -11,6 +11,7 @@ import { DisputeStatusBadge } from '@/features/disputes/components/DisputeStatus
 import { useCancelDispute, useOrderDispute } from '@/features/disputes/hooks/useDisputes'
 import { OrderDate } from '@/features/orders/components/OrderDate'
 import { cn } from '@/lib/utils'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 /**
  * Slide-over modal displaying full buyer dispute details, evidence gallery, timeline, and withdrawal action.
@@ -156,6 +157,7 @@ export function DisputeDetailModal({ summary, onClose }) {
               <div className="shrink-0 text-right">
                 <ProductPrice
                   value={summary.totalAmount}
+                  maximumFractionDigits={0}
                   className="text-sm font-semibold text-foreground tabular-nums"
                 />
               </div>
@@ -167,7 +169,11 @@ export function DisputeDetailModal({ summary, onClose }) {
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <p>
                 {t('disputes.outcomeApprovedPrefix')}{' '}
-                <ProductPrice value={summary.totalAmount} className="font-semibold tabular-nums" />{' '}
+                <ProductPrice
+                  value={summary.totalAmount}
+                  maximumFractionDigits={0}
+                  className="font-semibold tabular-nums"
+                />{' '}
                 {t('disputes.outcomeApprovedSuffix')}
               </p>
             </div>
@@ -181,7 +187,7 @@ export function DisputeDetailModal({ summary, onClose }) {
           )}
 
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               {t('disputes.timelineTitle')}
             </h3>
             <ol className="space-y-3 border-l border-border pl-4">
@@ -235,7 +241,7 @@ export function DisputeDetailModal({ summary, onClose }) {
             <>
               {detail?.description && (
                 <div className="space-y-1.5">
-                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <h3 className="text-xs font-semibold text-muted-foreground">
                     {t('disputes.descriptionLabel')}
                   </h3>
                   <p className="rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-foreground">
@@ -246,7 +252,7 @@ export function DisputeDetailModal({ summary, onClose }) {
 
               {Array.isArray(detail?.imageUrls) && detail.imageUrls.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  <h3 className="text-xs font-semibold text-muted-foreground">
                     {t('disputes.evidenceTitle', { count: detail.imageUrls.length })}
                   </h3>
                   <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
@@ -265,6 +271,7 @@ export function DisputeDetailModal({ summary, onClose }) {
                             src={url}
                             alt={t('disputes.evidenceAlt', { index: index + 1 })}
                             compact
+                            eager
                             className="size-full transition-transform duration-150 group-hover:scale-105"
                           />
                           <span className="sr-only">
@@ -285,7 +292,7 @@ export function DisputeDetailModal({ summary, onClose }) {
                       : 'border-success/30 bg-success/5',
                   )}
                 >
-                  <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
+                  <h3 className="text-xs font-semibold text-foreground">
                     {t('disputes.decisionNoteLabel')}
                   </h3>
                   <p className="text-sm leading-6 text-foreground">{decisionNote}</p>
@@ -331,4 +338,3 @@ export function DisputeDetailModal({ summary, onClose }) {
     </div>
   )
 }
-import { normalizeFileUrl } from '@/services/files/fileUrl'

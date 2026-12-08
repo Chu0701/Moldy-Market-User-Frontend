@@ -100,7 +100,7 @@ export async function uploadMediaFile({
     typeof presigned?.fileId !== 'string' ||
     !presigned.fileId ||
     typeof presigned.uploadUrl !== 'string' ||
-    !isHttpsUrl(presigned.uploadUrl)
+    !isStorageUrl(presigned.uploadUrl)
   ) {
     throw new ApiError({
       status: 0,
@@ -147,7 +147,7 @@ export async function uploadMediaFile({
   }
   if (!resolveDownloadUrl) return { fileId: presigned.fileId }
   const download = await getFileDownloadUrl({ fileId: presigned.fileId })
-  if (typeof download?.downloadUrl !== 'string' || !isHttpsUrl(download.downloadUrl)) {
+  if (typeof download?.downloadUrl !== 'string' || !isStorageUrl(download.downloadUrl)) {
     throw new ApiError({
       status: 0,
       code: 'FILE_DOWNLOAD_URL_FAILED',
@@ -161,9 +161,12 @@ export async function uploadMediaFile({
   }
 }
 
-function isHttpsUrl(value) {
+function isStorageUrl(value) {
   try {
-    return new URL(value).protocol === 'https:'
+    const url = new URL(value)
+    return (
+      url.protocol === 'https:' || (import.meta.env.DEV && url.origin === 'http://127.0.0.1:8333')
+    )
   } catch {
     return false
   }

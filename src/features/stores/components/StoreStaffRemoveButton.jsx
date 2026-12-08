@@ -1,40 +1,40 @@
 import { useTranslation } from 'react-i18next'
 
+import { useConfirm } from '@/components/confirmation/confirmContext'
 import { Button } from '@/components/ui/button'
 import { useRemoveStoreStaff } from '@/features/stores/hooks/useRemoveStoreStaff'
 
-/** @param {{ userId: string, staffId: string, name: string}} props */
+/** @param {{ userId: string, staffId: string, name: string }} props */
 export function StoreStaffRemoveButton({ userId, staffId, name }) {
   const { t } = useTranslation()
-  const { mutate, isPending, error } = useRemoveStoreStaff(userId)
+  const { confirm } = useConfirm()
+  const { mutateAsync, isPending } = useRemoveStoreStaff(userId)
 
   function confirmRemoval() {
-    if (window.confirm(t('stores.staff.remove.confirm', { name }))) {
-      mutate({ staffId })
-    }
-  }
-
-  let errorKey = 'stores.staff.remove.submitError'
-
-  if (error?.code === 'STORE_BLOCKED') {
-    errorKey = 'stores.unavailableTitle'
-  } else if (error?.status === 403) {
-    errorKey = 'feedback.forbiddenMessage'
-  } else if (error?.code === 'STAFF_NOT_FOUND') {
-    errorKey = 'stores.staff.editPermissions.staffNotFound'
+    const target = name?.trim() || staffId
+    void confirm({
+      title: t('confirmation.removeStaff.title'),
+      description: t('confirmation.removeStaff.description'),
+      targetLabel: target,
+      severity: 'danger',
+      confirmText: t('confirmation.removeStaff.action'),
+      requireTypedText: target,
+      onConfirm: () => mutateAsync({ staffId }),
+      getErrorMessage: (error) => {
+        if (error?.code === 'STORE_BLOCKED') return t('stores.unavailableTitle')
+        if (error?.status === 403) return t('feedback.forbiddenMessage')
+        if (error?.code === 'STAFF_NOT_FOUND')
+          return t('stores.staff.editPermissions.staffNotFound')
+        return t('stores.staff.remove.submitError')
+      },
+    })
   }
 
   return (
-    <div className="mt-3 grid justify-items-start gap-2">
+    <div className="inline-flex items-center">
       <Button type="button" variant="destructive" disabled={isPending} onClick={confirmRemoval}>
         {t(isPending ? 'stores.staff.remove.pending' : 'stores.staff.remove.action')}
       </Button>
-
-      {error && (
-        <p className="text-sm text-destructive" role="alert">
-          {t(errorKey)}
-        </p>
-      )}
     </div>
   )
 }

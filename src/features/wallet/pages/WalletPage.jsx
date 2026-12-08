@@ -106,30 +106,47 @@ export function WalletPage() {
   const bankAccountHolderReg = register('bankAccountHolder')
 
   if (walletQuery.isPending) {
-    return <p role="status">{t('wallet.loading')}</p>
+    return (
+      <div role="status" className="mx-auto grid max-w-5xl gap-6">
+        <span className="sr-only">{t('wallet.loading')}</span>
+        <div className="skeleton-shimmer h-9 w-44 rounded-lg" aria-hidden="true" />
+        <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
+          <div className="skeleton-shimmer h-28 rounded-xl" />
+          <div className="skeleton-shimmer h-28 rounded-xl" />
+          <div className="skeleton-shimmer h-28 rounded-xl" />
+        </div>
+      </div>
+    )
   }
 
   if (walletQuery.error?.status === 403) {
     return <ForbiddenState />
   }
 
-  if (walletQuery.isError) {
+  if (walletQuery.isError || !walletQuery.data) {
     return (
-      <ErrorState
-        title={t('wallet.loadError')}
-        description={t('feedback.checkBack')}
-        onRetry={() => void walletQuery.refetch()}
-        isRetrying={walletQuery.isFetching}
-      />
+      <section className="mx-auto grid max-w-5xl gap-6" aria-labelledby="wallet-title">
+        <header className="grid gap-1.5">
+          <h1 id="wallet-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {t('wallet.title')}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t('wallet.subtitle')}</p>
+        </header>
+        <ErrorState
+          title={t('wallet.loadError')}
+          description={t('feedback.checkBack')}
+          onRetry={() => {
+            void walletQuery.refetch()
+            void withdrawalsQuery.refetch()
+            void transactionsQuery.refetch()
+          }}
+          isRetrying={walletQuery.isFetching}
+        />
+      </section>
     )
   }
 
-  const wallet = walletQuery.data ?? {
-    availableBalance: 0,
-    heldBalance: 0,
-    pendingWithdrawBalance: 0,
-    status: 'ACTIVE',
-  }
+  const wallet = walletQuery.data
   const availableBalance = Number(wallet.availableBalance ?? 0)
   const withdrawals = withdrawalsQuery.data ?? []
   const transactions = transactionsQuery.data ?? []
@@ -188,6 +205,15 @@ export function WalletPage() {
         <p className="text-sm text-muted-foreground">{t('wallet.subtitle')}</p>
       </header>
 
+      {walletQuery.isRefetchError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          {t('wallet.loadError')}
+        </p>
+      )}
+
       <div className="kn-stats-band sm:grid-cols-3">
         <article className="kn-stat-cell bg-surface-subtle">
           <div className="flex items-center gap-2">
@@ -196,6 +222,7 @@ export function WalletPage() {
           </div>
           <ProductPrice
             value={wallet.availableBalance ?? 0}
+            maximumFractionDigits={0}
             className="text-3xl font-semibold tracking-tight tabular-nums"
           />
           <p className="text-xs leading-5 text-muted-foreground">{t('wallet.availableHint')}</p>
@@ -206,6 +233,7 @@ export function WalletPage() {
           </p>
           <ProductPrice
             value={wallet.pendingWithdrawBalance ?? 0}
+            maximumFractionDigits={0}
             className="text-2xl font-semibold tracking-tight tabular-nums"
           />
           <p className="text-xs leading-5 text-muted-foreground">
@@ -216,6 +244,7 @@ export function WalletPage() {
           <p className="text-xs font-medium text-muted-foreground">{t('wallet.heldBalance')}</p>
           <ProductPrice
             value={wallet.heldBalance ?? 0}
+            maximumFractionDigits={0}
             className="text-2xl font-semibold tracking-tight tabular-nums"
           />
           <p className="text-xs leading-5 text-muted-foreground">{t('wallet.heldHint')}</p>
@@ -365,7 +394,7 @@ export function WalletPage() {
             <div className="grid gap-2 border-t border-border pt-4">
               <Button
                 type="submit"
-                className="w-full sm:w-auto"
+                className="min-h-11 w-full px-5 sm:w-auto sm:justify-self-start"
                 disabled={createWithdrawal.isPending || availableBalance <= 0}
               >
                 {t(createWithdrawal.isPending ? 'wallet.submitting' : 'wallet.submitWithdraw')}
@@ -403,9 +432,11 @@ export function WalletPage() {
           </div>
 
           {withdrawalsQuery.isPending ? (
-            <p role="status" className="p-5 text-sm text-muted-foreground">
-              {t('wallet.loadingWithdrawals')}
-            </p>
+            <div role="status" className="space-y-3 p-5">
+              <span className="sr-only">{t('wallet.loadingWithdrawals')}</span>
+              <div className="skeleton-shimmer h-14 w-full rounded-lg" aria-hidden="true" />
+              <div className="skeleton-shimmer h-14 w-full rounded-lg" aria-hidden="true" />
+            </div>
           ) : withdrawalsQuery.isError ? (
             <div className="p-5">
               <ErrorState
@@ -444,6 +475,7 @@ export function WalletPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <ProductPrice
                         value={item.amount}
+                        maximumFractionDigits={0}
                         className="text-base font-semibold tabular-nums"
                       />
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-foreground">
@@ -509,9 +541,11 @@ export function WalletPage() {
         </div>
 
         {transactionsQuery.isPending ? (
-          <p role="status" className="p-5 text-sm text-muted-foreground">
-            {t('wallet.loadingTransactions')}
-          </p>
+          <div role="status" className="space-y-3 p-5">
+            <span className="sr-only">{t('wallet.loadingTransactions')}</span>
+            <div className="skeleton-shimmer h-10 w-full rounded-lg" aria-hidden="true" />
+            <div className="skeleton-shimmer h-10 w-full rounded-lg" aria-hidden="true" />
+          </div>
         ) : transactionsQuery.isError ? (
           <div className="p-5">
             <ErrorState
@@ -572,10 +606,16 @@ export function WalletPage() {
                         )}
                       >
                         {isCredit ? '+' : isDebit ? '−' : ''}
-                        <ProductPrice value={Math.abs(Number(tx.amount ?? 0))} />
+                        <ProductPrice
+                          value={Math.abs(Number(tx.amount ?? 0))}
+                          maximumFractionDigits={0}
+                        />
                       </td>
                       <td className="text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                        <ProductPrice value={tx.availableBalanceAfter ?? 0} />
+                        <ProductPrice
+                          value={tx.availableBalanceAfter ?? 0}
+                          maximumFractionDigits={0}
+                        />
                       </td>
                     </tr>
                   )

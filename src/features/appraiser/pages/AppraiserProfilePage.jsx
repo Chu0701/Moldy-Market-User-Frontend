@@ -9,7 +9,6 @@ import {
   Info,
   Loader2,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -19,6 +18,7 @@ import { Link } from 'react-router'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
+import { useConfirm } from '@/components/confirmation/confirmContext'
 import { AppraiserPageShell } from '@/features/appraiser/components/AppraiserPageShell'
 import { AppraiserProfilePreviewCard } from '@/features/appraiser/components/AppraiserProfilePreviewCard'
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
@@ -91,6 +91,7 @@ const STATUS_BANNER_TONES = {
 
 export function AppraiserProfilePage() {
   const { t } = useTranslation()
+  const { confirm } = useConfirm()
   const queryClient = useQueryClient()
   const { profileQuery: sessionQuery } = useSession()
   const sessionProfile = sessionQuery.data
@@ -208,15 +209,26 @@ export function AppraiserProfilePage() {
     }
   }
 
-  async function changeStatus(mutation, messageKey) {
+  function changeStatus(action, mutation) {
     setActionError('')
     setActionMessage('')
-    try {
-      await mutation.mutateAsync()
-      setActionMessage(messageKey)
-    } catch (error) {
-      setActionError(getMutationErrorKey(error))
-    }
+    const key = 'confirmation.appraiserProfile.' + action
+    void confirm({
+      title: t(key + '.title'),
+      description: t(key + '.description'),
+      targetLabel: sessionProfile?.fullName,
+      severity: 'warning',
+      confirmText: t('appraiser.profile.' + action),
+      onConfirm: async () => {
+        await mutation.mutateAsync()
+        setActionMessage(
+          action === 'deactivate'
+            ? 'appraiser.messages.deactivated'
+            : 'appraiser.messages.reactivated',
+        )
+      },
+      getErrorMessage: (error) => t(getMutationErrorKey(error)),
+    })
   }
 
   const isMutating =
@@ -442,11 +454,7 @@ export function AppraiserProfilePage() {
                   size="sm"
                   variant="outline"
                   disabled={isMutating}
-                  onClick={() => {
-                    if (window.confirm(t('appraiser.profile.deactivateConfirm'))) {
-                      void changeStatus(deactivateMutation, 'appraiser.messages.deactivated')
-                    }
-                  }}
+                  onClick={() => changeStatus('deactivate', deactivateMutation)}
                 >
                   {deactivateMutation.isPending
                     ? t('appraiser.profile.saving')
@@ -458,11 +466,7 @@ export function AppraiserProfilePage() {
                   type="button"
                   size="sm"
                   disabled={isMutating}
-                  onClick={() => {
-                    if (window.confirm(t('appraiser.profile.reactivateConfirm'))) {
-                      void changeStatus(reactivateMutation, 'appraiser.messages.reactivated')
-                    }
-                  }}
+                  onClick={() => changeStatus('reactivate', reactivateMutation)}
                 >
                   {reactivateMutation.isPending
                     ? t('appraiser.profile.saving')
@@ -606,7 +610,7 @@ export function AppraiserProfilePage() {
                     id="appraiser-bio-checklist"
                     className="flex items-start gap-2 rounded-lg border border-border/70 bg-surface-subtle px-3 py-2.5 text-xs leading-5 text-muted-foreground"
                   >
-                    <Sparkles aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                    <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                     <p>{t('appraiser.profile.bioChecklistTip')}</p>
                   </div>
                 </div>

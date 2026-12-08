@@ -46,6 +46,7 @@ const errorKeys = {
   VOUCHER_EXPIRED: 'checkout.voucherErrors.expired',
   VOUCHER_OUT_OF_STOCK: 'checkout.voucherErrors.outOfStock',
   VOUCHER_NOT_APPLICABLE: 'checkout.voucherErrors.notApplicable',
+  VOUCHER_ALREADY_USED: 'checkout.voucherErrors.alreadyUsed',
   VOUCHER_MINIMUM_ORDER_NOT_MET: 'checkout.voucherErrors.minimumOrderNotMet',
   VOUCHER_STORE_MISMATCH: 'checkout.voucherErrors.storeMismatch',
   OFF_010: 'offers.errors.OFF_010',

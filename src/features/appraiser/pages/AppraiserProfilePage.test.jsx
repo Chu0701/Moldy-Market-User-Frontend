@@ -18,6 +18,7 @@ import { getCategoryTree } from '@/services/categories/categoryService'
 import { uploadMediaFile } from '@/services/files/fileUploadService'
 import { getMe } from '@/services/users/userService'
 import { AppraiserProfilePage } from './AppraiserProfilePage'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 
 vi.mock('@/services/users/userService', () => ({ getMe: vi.fn() }))
 vi.mock('@/services/categories/categoryService', () => ({ getCategoryTree: vi.fn() }))
@@ -64,7 +65,9 @@ function renderPage() {
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/appraiser/profile']}>
-        <AppraiserProfilePage />
+        <ConfirmProvider>
+          <AppraiserProfilePage />
+        </ConfirmProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -118,7 +121,7 @@ describe('AppraiserProfilePage', () => {
     renderPage()
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Đăng ký làm người thẩm định' }),
+      await screen.findByRole('heading', { level: 1, name: 'Đăng ký làm thẩm định viên' }),
     ).toBeInTheDocument()
     expect(screen.getAllByText('Chưa đăng ký').length).toBeGreaterThan(0)
     expect(screen.getByText('Thẩm định sản phẩm cho người mua')).toBeInTheDocument()

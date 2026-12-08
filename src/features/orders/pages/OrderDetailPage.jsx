@@ -22,11 +22,9 @@ function getEscrowSummaryKey(order) {
   if (order.status === 'REFUNDED') return 'orders.escrow.refunded'
   if (order.status === 'DISPUTED') return 'orders.escrow.disputed'
   if (order.status === 'CANCELLED' || order.status === 'EXPIRED') return 'orders.escrow.cancelled'
-  if (order.paymentMethod === 'COD') {
-    return order.status === 'COMPLETED' ? 'orders.escrow.codCompleted' : 'orders.escrow.codActive'
-  }
+  if (order.status === 'COMPLETED') return 'orders.escrow.completed'
+  if (order.paymentMethod === 'COD' && !order.paidAt) return 'orders.escrow.codActive'
   if (order.status === 'PENDING_PAYMENT') return 'orders.escrow.pendingPayment'
-  if (order.status === 'COMPLETED') return 'orders.escrow.released'
   return 'orders.escrow.holding'
 }
 
@@ -174,20 +172,28 @@ export function OrderDetailPage() {
             {itemsSubtotal > 0 && (
               <div className="flex flex-wrap justify-between gap-3 text-muted-foreground">
                 <span>{t('orders.itemsSubtotal')}</span>
-                <ProductPrice value={itemsSubtotal} className="tabular-nums" />
+                <ProductPrice
+                  value={itemsSubtotal}
+                  maximumFractionDigits={0}
+                  className="tabular-nums"
+                />
               </div>
             )}
             {order.shippingFee != null && (
               <div className="flex flex-wrap justify-between gap-3 text-muted-foreground">
                 <span>{t('orders.shippingFee')}</span>
-                <ProductPrice value={order.shippingFee} className="tabular-nums" />
+                <ProductPrice
+                  value={order.shippingFee}
+                  maximumFractionDigits={0}
+                  className="tabular-nums"
+                />
               </div>
             )}
             {Number(order.shopDiscount) > 0 && (
               <div className="flex flex-wrap justify-between gap-3 text-success">
                 <span>{t('orders.shopDiscount')}</span>
                 <span className="tabular-nums">
-                  -<ProductPrice value={order.shopDiscount} />
+                  -<ProductPrice value={order.shopDiscount} maximumFractionDigits={0} />
                 </span>
               </div>
             )}
@@ -195,7 +201,7 @@ export function OrderDetailPage() {
               <div className="flex flex-wrap justify-between gap-3 text-success">
                 <span>{t('orders.platformDiscount')}</span>
                 <span className="tabular-nums">
-                  -<ProductPrice value={order.platformDiscount} />
+                  -<ProductPrice value={order.platformDiscount} maximumFractionDigits={0} />
                 </span>
               </div>
             )}
@@ -203,6 +209,7 @@ export function OrderDetailPage() {
               <p className="font-semibold text-foreground">{t('orders.total')}</p>
               <ProductPrice
                 value={order.totalAmount}
+                maximumFractionDigits={0}
                 className="text-xl font-semibold tracking-tight tabular-nums"
               />
             </div>

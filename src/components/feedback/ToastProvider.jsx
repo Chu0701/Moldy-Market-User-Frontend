@@ -31,9 +31,11 @@ export function ToastProvider({ children }) {
   const { t } = useTranslation()
   const [toasts, setToasts] = useState([])
   const timersRef = useRef(new Map())
+  const actionsRef = useRef(new Map())
   const counterRef = useRef(0)
 
   const dismissToast = useCallback((id) => {
+    actionsRef.current.delete(id)
     const timer = timersRef.current.get(id)
     if (timer) {
       window.clearTimeout(timer)
@@ -42,24 +44,31 @@ export function ToastProvider({ children }) {
     setToasts((current) => current.filter((item) => item.id !== id))
   }, [])
 
-  const pushToast = useCallback((message, tone = 'success') => {
+  const pushToast = useCallback((message, tone = 'success', options = {}) => {
     const text = typeof message === 'string' ? message.trim() : ''
     if (!text) return
     counterRef.current += 1
     const id = `toast-${counterRef.current}`
 
-    setToasts((current) => [...current.slice(-(MAX_TOASTS - 1)), { id, message: text, tone }])
+    if (options.onUndo) actionsRef.current.set(id, options.onUndo)
+    setToasts((current) => [
+      ...current.slice(-(MAX_TOASTS - 1)),
+      { id, message: text, tone, undoable: Boolean(options.onUndo) },
+    ])
 
     const timer = window.setTimeout(() => {
       timersRef.current.delete(id)
+      actionsRef.current.delete(id)
       setToasts((current) => current.filter((item) => item.id !== id))
-    }, TOAST_DURATION_MS)
+    }, options.duration ?? TOAST_DURATION_MS)
     timersRef.current.set(id, timer)
   }, [])
 
   useEffect(() => {
     const timers = timersRef.current
+    const actions = actionsRef.current
     return () => {
+      actions.clear()
       for (const timer of timers.values()) {
         window.clearTimeout(timer)
       }
@@ -67,7 +76,25 @@ export function ToastProvider({ children }) {
     }
   }, [])
 
-  const value = useMemo(() => ({ pushToast }), [pushToast])
+  const undoable = useCallback(
+    ({ message, onUndo, duration = 6000 }) => {
+      pushToast(message, 'success', { onUndo, duration })
+    },
+    [pushToast],
+  )
+
+  async function handleUndo(id) {
+    const action = actionsRef.current.get(id)
+    if (!action) return
+    dismissToast(id)
+    try {
+      await action()
+    } catch {
+      pushToast(t('confirmation.undoError'), 'error')
+    }
+  }
+
+  const value = useMemo(() => ({ pushToast, undoable }), [pushToast, undoable])
 
   return (
     <ToastContext.Provider value={value}>
@@ -98,6 +125,15 @@ export function ToastProvider({ children }) {
                   )}
                 />
                 <p className="min-w-0 flex-1 leading-5">{toast.message}</p>
+                {toast.undoable && (
+                  <button
+                    type="button"
+                    onClick={() => void handleUndo(toast.id)}
+                    className="min-h-7 shrink-0 rounded-md px-1.5 font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {t('confirmation.undo')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => dismissToast(toast.id)}

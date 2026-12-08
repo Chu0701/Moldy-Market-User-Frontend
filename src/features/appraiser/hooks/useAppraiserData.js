@@ -1,4 +1,5 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { claimAppraisalRequest } from '@/services/appraisal/appraisalService'
 
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import {
@@ -68,26 +69,11 @@ export function useAppraisalRequest(userId, requestId) {
   })
 }
 
-/** Verifies marketplace visibility before calling request detail, whose backend ownership check is absent. */
-export function useOpenAppraisalRequest(userId, requestId) {
-  return useQuery({
-    queryKey: appraiserKeys.request(userId, requestId),
-    queryFn:
-      userId && requestId
-        ? async ({ signal }) => {
-            let page = 1
-            let totalPages = 1
-            while (page <= totalPages) {
-              const openRequests = await getOpenAppraisalRequests({ page, size: 100, signal })
-              const requestIsOpen = openRequests.items.some((item) => item.id === requestId)
-              if (requestIsOpen) return getAppraisalRequest({ requestId, signal })
-              totalPages = openRequests.totalPages
-              page += 1
-            }
-            return null
-          }
-        : skipToken,
-    retry: false,
+export function useClaimAppraisalRequest(userId) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: claimAppraisalRequest,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['appraiser', userId] }),
   })
 }
 

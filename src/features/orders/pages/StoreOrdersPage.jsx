@@ -244,7 +244,7 @@ export function StoreOrdersPage() {
         {/* Desktop table header — fixed columns + sole flexible Product column, zero horizontal scroll */}
         <div
           aria-hidden="true"
-          className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase lg:grid lg:grid-cols-[116px_minmax(0,1fr)_104px_104px_134px_88px] lg:items-center lg:gap-x-3"
+          className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid lg:grid-cols-[116px_minmax(0,1fr)_104px_104px_134px_88px] lg:items-center lg:gap-x-3"
         >
           <span className="whitespace-nowrap">{t('storeOrders.columns.order')}</span>
           <span className="pr-3 whitespace-nowrap">{t('storeOrders.columns.product')}</span>
@@ -263,7 +263,7 @@ export function StoreOrdersPage() {
                 <li
                   role="presentation"
                   className={cn(
-                    'pt-2 text-[11px] font-semibold tracking-wider uppercase lg:border-b lg:border-border lg:px-4 lg:py-1.5',
+                    'pt-2 text-xs font-semibold lg:border-b lg:border-border lg:px-4 lg:py-1.5',
                     section.bucket === 'needsAction'
                       ? 'text-orange-700 lg:bg-orange-50/60'
                       : 'text-muted-foreground lg:bg-surface-subtle/50',
@@ -384,7 +384,7 @@ export function StoreOrdersPage() {
             onChange={(event) => handleSearchChange(event.target.value)}
             placeholder={t('storeOrders.searchPlaceholder')}
             aria-label={t('storeOrders.searchLabel')}
-            className="h-9.5 w-full rounded-lg border border-input bg-background pr-9 pl-9 text-sm text-foreground outline-none placeholder:text-muted-foreground hover:border-foreground/35 focus-visible:border-foreground/75 focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 w-full rounded-lg border border-input bg-background pr-9 pl-9 text-sm text-foreground outline-none placeholder:text-muted-foreground hover:border-foreground/35 focus-visible:border-foreground/75 focus-visible:ring-2 focus-visible:ring-ring"
           />
           {draftSearch && (
             <button
@@ -412,7 +412,7 @@ export function StoreOrdersPage() {
             value={params.sort}
             disabled={busy}
             onChange={(event) => state.changeSort(event.target.value)}
-            className="h-9.5 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground outline-none hover:border-foreground/35 focus-visible:border-foreground/75 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="h-10 rounded-lg border border-input bg-background px-3 py-0 text-xs leading-normal font-medium text-foreground outline-none hover:border-foreground/35 focus-visible:border-foreground/75 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             <option value="newest">{t('storeOrders.sortOptions.newest')}</option>
             <option value="oldest">{t('storeOrders.sortOptions.oldest')}</option>

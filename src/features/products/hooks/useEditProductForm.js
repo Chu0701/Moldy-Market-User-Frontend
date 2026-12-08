@@ -15,14 +15,16 @@ export function useEditProductForm({ product, refetch, onSaved, imageFileIds }) 
     defaultValues: getEditProductDefaults(product),
   })
   const { handleSubmit, reset, setError } = form
+  const { dirtyFields } = form.formState
 
-  const submit = handleSubmit(async (values) => {
+  const submit = handleSubmit(async ({ catalogVariantKey, ...values }) => {
     if (hasConflict) return
 
     try {
       await updateProduct({
         ...values,
         productId: product.id,
+        ...(dirtyFields.catalogVariantKey ? { catalogVariantKey } : {}),
         ...(imageFileIds ? { imageFileIds } : {}),
       })
     } catch (error) {
@@ -31,9 +33,13 @@ export function useEditProductForm({ product, refetch, onSaved, imageFileIds }) 
         return
       }
 
-      setError('root.server', {
-        message: error?.status === 403 ? 'feedback.forbiddenMessage' : 'products.edit.submitError',
-      })
+      let message = 'products.edit.submitError'
+      if (error?.code === 'PRODUCT_CATALOG_VARIANT_INVALID') {
+        message = 'products.catalog.invalidVariant'
+      } else if (error?.status === 403) {
+        message = 'feedback.forbiddenMessage'
+      }
+      setError('root.server', { message })
       return
     }
 

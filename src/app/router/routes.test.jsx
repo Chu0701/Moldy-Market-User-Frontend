@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
+import { ToastProvider } from '@/components/feedback/ToastProvider'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -26,6 +28,7 @@ import {
   verifyEmail,
 } from '@/services/auth/authService'
 import { getCategoryById, getCategoryTree } from '@/services/categories/categoryService'
+import { getCatalogPriceReferences, getCatalogVariants } from '@/services/catalog/catalogService'
 import { addCartItem, getCart, removeCartItem } from '@/services/cart/cartService'
 import {
   changeProductStatus,
@@ -51,7 +54,17 @@ import {
 } from '@/services/stores/storeService'
 import { changePassword, getMe, updateMyProfile } from '@/services/users/userService'
 import { getMyAppraiserCommissions } from '@/services/commission/commissionService'
+import { uploadMediaFile } from '@/services/files/fileUploadService'
+import { getPublicAppraiserProfile } from '@/services/appraiser/appraiserService'
 
+vi.mock('@/services/appraiser/appraiserService', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getPublicAppraiserProfile: vi.fn(),
+}))
+vi.mock('@/services/files/fileUploadService', async (importOriginal) => ({
+  ...(await importOriginal()),
+  uploadMediaFile: vi.fn(),
+}))
 vi.mock('@/services/api/authRefreshInterceptor', () => ({ waitForPendingRefresh: vi.fn() }))
 vi.mock('@/services/cart/cartService', () => ({
   addCartItem: vi.fn(),
@@ -84,6 +97,10 @@ vi.mock('@/services/stores/storeService', () => ({
 vi.mock('@/services/categories/categoryService', () => ({
   getCategoryById: vi.fn(),
   getCategoryTree: vi.fn(),
+}))
+vi.mock('@/services/catalog/catalogService', () => ({
+  getCatalogVariants: vi.fn(),
+  getCatalogPriceReferences: vi.fn(),
 }))
 vi.mock('@/services/products/productService', () => ({
   changeProductStatus: vi.fn(),
@@ -147,16 +164,23 @@ beforeEach(() => {
   vi.mocked(updateStoreStaffPermissions).mockReset()
   vi.mocked(getCategoryById).mockReset()
   vi.mocked(getCategoryTree).mockReset().mockResolvedValue([])
+  vi.mocked(getCatalogVariants).mockReset().mockResolvedValue([])
+  vi.mocked(getCatalogPriceReferences).mockReset().mockResolvedValue([])
   vi.mocked(searchProducts).mockReset().mockResolvedValue({ items: [] })
   vi.mocked(getMyAppraiserCommissions).mockReset().mockResolvedValue([])
 })
 
-function renderRoute(path, routeConfig = routes) {
+function renderRoute(path, routeConfig = routes, { withToast = false } = {}) {
   router = createMemoryRouter(routeConfig, { initialEntries: [path] })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const page = (
+    <ConfirmProvider>
+      <RouterProvider router={router} />
+    </ConfirmProvider>
+  )
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      {withToast ? <ToastProvider>{page}</ToastProvider> : page}
     </QueryClientProvider>,
   )
   return userEvent.setup()
@@ -171,6 +195,19 @@ afterEach(async () => {
 })
 
 const loginCredentials = { email: 'chu@example.com', password: ' test password ' }
+
+test('opens the public About page from the footer and explains the demo limits', async () => {
+  const user = renderRoute('/products')
+  const footer = await screen.findByRole('contentinfo')
+  const about = within(footer).getByRole('link', { name: 'Về chúng tôi' })
+  expect(about).toHaveAttribute('href', '/about')
+  await user.click(about)
+
+  expect(await screen.findByRole('heading', { name: 'Về Moldy Market' })).toBeInTheDocument()
+  expect(screen.getByText(/đồ án tốt nghiệp do một nhóm sinh viên/)).toBeInTheDocument()
+  expect(screen.getByText(/có thể nhận tiền thật/)).toBeInTheDocument()
+  expect(screen.getByText(/không thu thập dữ liệu nhằm mục đích thương mại/)).toBeInTheDocument()
+})
 
 async function submitLogin(user) {
   const email = await screen.findByRole('textbox', { name: 'Email' })
@@ -426,6 +463,34 @@ describe('user app routing', () => {
     expect(addCartItem).not.toHaveBeenCalled()
   })
 
+  test('opens the verified appraiser profile from a listing as a guest', async () => {
+    vi.mocked(getProductById).mockResolvedValue({
+      ...cartProduct,
+      verifiedAppraiserId: 'verified-appraiser',
+    })
+    vi.mocked(getPublicAppraiserProfile).mockResolvedValueOnce({
+      id: 'verified-appraiser',
+      status: 'ACTIVE',
+      verificationLevel: 'BASIC',
+      fullName: 'Thẩm định viên thử nghiệm',
+      categories: [],
+    })
+    const user = renderRoute('/products/cart-product')
+    const profileLink = await screen.findByRole(
+      'link',
+      { name: 'Xem hồ sơ thẩm định viên' },
+      { timeout: 4000 },
+    )
+    const badges = within(profileLink.closest('.product-info-badges'))
+    expect(badges.getByText('Đã thẩm định giá')).toBeVisible()
+    await user.click(profileLink)
+    expect(
+      await screen.findByRole('heading', { name: 'Thẩm định viên thử nghiệm' }, { timeout: 4000 }),
+    ).toBeVisible()
+    expect(router.state.location.pathname).toBe('/appraisers/verified-appraiser')
+    expect(getMe).not.toHaveBeenCalled()
+  })
+
   test.each([
     { sellerId: 'test-user', storeId: null },
     { sellerId: 'other-seller', storeId: 'linked-store' },
@@ -501,76 +566,210 @@ describe('user app routing', () => {
     description: 'Test store description',
   }
 
-  test.each([
-    { role: 'OWNER', isStaff: false },
-    { role: 'STAFF', isStaff: true },
-  ])('creates a listing for a store as $role', { timeout: 15000 }, async ({ role, isStaff }) => {
-    setAccessToken('test-access-token')
-    vi.mocked(getMe).mockResolvedValue({
-      id: 'test-user',
-      roles: ['USER', role],
-      permissions: isStaff ? ['STORE_WORKSPACE_ACCESS', 'PRODUCT_CREATE'] : ['PRODUCT_CREATE'],
-      storeId: store.id,
-    })
-    if (!isStaff) vi.mocked(getMyStore).mockResolvedValue({ ...store, status: 'ACTIVE' })
-    vi.mocked(getPublicStore).mockResolvedValue(store)
-    const categoryId = 'a8098c1a-f86e-11da-bd1a-00112444be1f'
-    const listing = {
-      ...product,
-      title: 'Sách cũ',
-      price: 45000.5,
-      condition: 'USED',
-      status: 'ACTIVE',
-      storeId: store.id,
-    }
-    vi.mocked(getCategoryTree).mockResolvedValue([
-      { id: 'root', name: 'Sách', children: [{ id: categoryId, name: 'Văn học' }] },
-      { id: 'empty', name: 'Đồ điện tử', children: [] },
-    ])
-    vi.mocked(createStoreProduct).mockResolvedValue(listing)
-    vi.mocked(getProductById).mockResolvedValue(listing)
-    const user = renderRoute('/')
-
-    const listingLink = await screen.findByRole(
-      'link',
-      { name: 'Đăng sản phẩm' },
-      { timeout: 4000 },
-    )
-    expect(listingLink).toHaveAttribute('href', '/store/products/new')
-    if (isStaff) {
-      await user.click(screen.getByRole('link', { name: 'Gian hàng làm việc' }))
-      await user.click(
-        await within(screen.getByRole('main')).findByRole('link', { name: 'Đăng sản phẩm' }),
+  test.each([{ useCatalog: true }, { useCatalog: false }])(
+    'submits catalog selection only for the currently selected category ($useCatalog)',
+    { timeout: 12000 },
+    async ({ useCatalog }) => {
+      setAccessToken('test-access-token')
+      vi.mocked(getMe).mockResolvedValue({
+        id: 'test-user',
+        roles: ['USER', 'OWNER'],
+        permissions: ['PRODUCT_CREATE'],
+        storeId: store.id,
+      })
+      vi.mocked(getMyStore).mockResolvedValue({ ...store, status: 'ACTIVE' })
+      vi.mocked(getPublicStore).mockResolvedValue(store)
+      const phoneCategory = '92d11df8-5bd0-4eb4-b86d-29a0f1ee5d60'
+      const otherCategory = '567a8b66-40c9-46e0-a1da-2eeb923f9b01'
+      const variantKey = 'apple-iphone-16-pro-max-256gb'
+      const listing = { ...product, storeId: store.id, price: 17500000, status: 'ACTIVE' }
+      vi.mocked(getCategoryTree).mockResolvedValue([
+        {
+          id: 'root',
+          name: 'Đồ điện tử',
+          children: [
+            { id: phoneCategory, name: 'Điện thoại' },
+            { id: otherCategory, name: 'Laptop' },
+          ],
+        },
+      ])
+      vi.mocked(getCatalogVariants).mockImplementation(async ({ categoryId }) =>
+        categoryId === phoneCategory
+          ? [{ key: variantKey, brand: 'Apple', model: 'iPhone 16 Pro Max', storage: '256 GB' }]
+          : [],
       )
-    } else {
-      await user.click(listingLink)
-    }
-    const category = await screen.findByRole('combobox', { name: 'Danh mục' }, { timeout: 4000 })
-    expect(router.state.location.pathname).toBe('/store/products/new')
-    expect(screen.queryByRole('option', { name: 'Sách' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Đồ điện tử' })).not.toBeInTheDocument()
-    await user.selectOptions(category, categoryId)
-    await user.type(screen.getByRole('textbox', { name: 'Tên sản phẩm' }), ' Sách cũ ')
-    await user.type(screen.getByRole('textbox', { name: 'Giá (₫)' }), '45000,50')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Tình trạng' }), 'USED')
-    await user.click(screen.getByRole('button', { name: 'Đăng sản phẩm' }))
+      vi.mocked(createStoreProduct).mockResolvedValue(listing)
+      vi.mocked(getProductById).mockResolvedValue({
+        ...listing,
+        ...(useCatalog ? { catalogVariantKey: variantKey } : {}),
+      })
+      vi.mocked(getCatalogPriceReferences).mockResolvedValue([
+        {
+          source: 'CHOTOT',
+          kind: 'MARKETPLACE_ASK',
+          condition: 'USED',
+          sampleCount: 9,
+          medianPriceVnd: 19990000,
+          observedAt: '2026-12-05T09:16:00Z',
+          samples: [{ url: 'https://www.chotot.com/123.htm', priceVnd: 18500000 }],
+        },
+      ])
 
-    expect(
-      await screen.findByRole('heading', { name: listing.title }, { timeout: 4000 }),
-    ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe(`/products/${listing.id}`)
-    expect(createStoreProduct).toHaveBeenCalledExactlyOnceWith({
-      storeId: store.id,
-      categoryId,
-      title: listing.title,
-      description: undefined,
-      price: listing.price,
-      condition: 'USED',
-      imageFileIds: [],
-      allowOffer: true,
-    })
-    if (isStaff) expect(getMyStore).not.toHaveBeenCalled()
-  })
+      const user = renderRoute('/store/products/new')
+      const category = await screen.findByRole('combobox', { name: 'Danh mục' })
+      await user.selectOptions(category, phoneCategory)
+      await user.selectOptions(await screen.findByRole('combobox', { name: 'Hãng' }), 'Apple')
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Dòng máy' }),
+        'iPhone 16 Pro Max',
+      )
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Dung lượng' }), variantKey)
+      const title = screen.getByRole('textbox', { name: 'Tên sản phẩm' })
+      expect(title).toHaveValue('iPhone 16 Pro Max 256 GB')
+
+      if (!useCatalog) {
+        await user.selectOptions(category, otherCategory)
+        expect(screen.queryByRole('combobox', { name: 'Hãng' })).not.toBeInTheDocument()
+        expect(title).toHaveValue('')
+        await user.type(title, 'Laptop cũ')
+      }
+      await user.type(screen.getByRole('textbox', { name: 'Giá (₫)' }), '17500000')
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Tình trạng' }), 'USED')
+      await user.click(screen.getByRole('button', { name: 'Đăng sản phẩm' }))
+      await waitFor(() => expect(createStoreProduct).toHaveBeenCalledOnce())
+      const submitted = vi.mocked(createStoreProduct).mock.calls[0][0]
+      expect(submitted).toMatchObject({
+        categoryId: useCatalog ? phoneCategory : otherCategory,
+        price: 17500000,
+      })
+      if (!useCatalog) {
+        expect(submitted).not.toHaveProperty('catalogVariantKey')
+        expect(getCatalogPriceReferences).not.toHaveBeenCalled()
+        return
+      }
+      expect(submitted).toHaveProperty('catalogVariantKey', variantKey)
+      await user.click(await screen.findByText('Giá chào máy cũ tham khảo'))
+      expect(screen.getByText(/19\.990\.000/)).toBeVisible()
+      expect(screen.getByText(/9 tin Chợ Tốt/)).toBeVisible()
+      expect(screen.getByRole('link', { name: /Tin Chợ Tốt 1/ })).toHaveAttribute(
+        'href',
+        'https://www.chotot.com/123.htm',
+      )
+    },
+  )
+
+  test.each([
+    { role: 'OWNER', isStaff: false, requestAppraisal: false },
+    { role: 'STAFF', isStaff: true, requestAppraisal: false },
+    { role: 'OWNER', isStaff: false, requestAppraisal: true },
+  ])(
+    'creates a listing as $role with appraisal=$requestAppraisal',
+    { timeout: 15000 },
+    async ({ role, isStaff, requestAppraisal }) => {
+      setAccessToken('test-access-token')
+      vi.mocked(getMe).mockResolvedValue({
+        id: 'test-user',
+        roles: ['USER', role],
+        permissions: isStaff ? ['STORE_WORKSPACE_ACCESS', 'PRODUCT_CREATE'] : ['PRODUCT_CREATE'],
+        storeId: store.id,
+      })
+      if (!isStaff) vi.mocked(getMyStore).mockResolvedValue({ ...store, status: 'ACTIVE' })
+      vi.mocked(getPublicStore).mockResolvedValue(store)
+      const categoryId = 'a8098c1a-f86e-11da-bd1a-00112444be1f'
+      const listing = {
+        ...product,
+        title: 'Sách cũ',
+        price: 45000.5,
+        condition: 'USED',
+        status: requestAppraisal ? 'PENDING_APPRAISAL' : 'ACTIVE',
+        storeId: store.id,
+      }
+      vi.mocked(getCategoryTree).mockResolvedValue([
+        { id: 'root', name: 'Sách', children: [{ id: categoryId, name: 'Văn học' }] },
+        { id: 'empty', name: 'Đồ điện tử', children: [] },
+      ])
+      vi.mocked(createStoreProduct).mockResolvedValue(listing)
+      vi.mocked(getProductById).mockResolvedValue(listing)
+      const user = renderRoute('/')
+
+      const listingLink = await screen.findByRole(
+        'link',
+        { name: 'Đăng sản phẩm' },
+        { timeout: 4000 },
+      )
+      expect(listingLink).toHaveAttribute('href', '/store/products/new')
+      if (isStaff) {
+        await user.click(screen.getByRole('link', { name: 'Gian hàng làm việc' }))
+        await user.click(
+          await within(screen.getByRole('main')).findByRole('link', { name: 'Đăng sản phẩm' }),
+        )
+      } else {
+        await user.click(listingLink)
+      }
+      const category = await screen.findByRole('combobox', { name: 'Danh mục' }, { timeout: 4000 })
+      expect(router.state.location.pathname).toBe('/store/products/new')
+      expect(screen.queryByRole('option', { name: 'Sách' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: 'Đồ điện tử' })).not.toBeInTheDocument()
+      await user.selectOptions(category, categoryId)
+      await user.type(screen.getByRole('textbox', { name: 'Tên sản phẩm' }), ' Sách cũ ')
+      await user.type(screen.getByRole('textbox', { name: 'Giá (₫)' }), '45000,50')
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Tình trạng' }), 'USED')
+      if (requestAppraisal) {
+        await user.click(screen.getByRole('checkbox', { name: /^Yêu cầu thẩm định giá/ }))
+        await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu thẩm định' }))
+        expect(
+          await screen.findByText('Thêm ít nhất một ảnh và mô tả tình trạng thực tế của sản phẩm.'),
+        ).toBeInTheDocument()
+        expect(createStoreProduct).not.toHaveBeenCalled()
+        await user.type(
+          screen.getByRole('textbox', { name: /^Mô tả/ }),
+          'Bìa còn nguyên, có vết xước nhẹ.',
+        )
+        vi.mocked(uploadMediaFile).mockResolvedValueOnce({ fileId: 'appraisal-photo' })
+        vi.stubGlobal(
+          'URL',
+          class extends URL {
+            static createObjectURL() {
+              return 'blob:appraisal-test-photo'
+            }
+            static revokeObjectURL() {}
+          },
+        )
+        try {
+          await user.upload(
+            document.querySelector('input[type="file"]'),
+            new File(['photo'], 'appraisal.jpg', { type: 'image/jpeg' }),
+          )
+          await screen.findByRole('img', { name: 'appraisal.jpg' })
+          await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu thẩm định' }))
+          await waitFor(() => expect(router.state.location.pathname).toBe('/appraisals'))
+        } finally {
+          vi.unstubAllGlobals()
+        }
+      } else {
+        await user.click(screen.getByRole('button', { name: 'Đăng sản phẩm' }))
+      }
+
+      if (!requestAppraisal) {
+        expect(
+          await screen.findByRole('heading', { name: listing.title }, { timeout: 4000 }),
+        ).toBeInTheDocument()
+        expect(router.state.location.pathname).toBe(`/products/${listing.id}`)
+      }
+      expect(createStoreProduct).toHaveBeenCalledExactlyOnceWith({
+        storeId: store.id,
+        categoryId,
+        title: listing.title,
+        description: requestAppraisal ? 'Bìa còn nguyên, có vết xước nhẹ.' : undefined,
+        price: listing.price,
+        condition: 'USED',
+        imageFileIds: requestAppraisal ? ['appraisal-photo'] : [],
+        allowOffer: true,
+        ...(requestAppraisal ? { requestAppraisal: true } : {}),
+      })
+      if (isStaff) expect(getMyStore).not.toHaveBeenCalled()
+    },
+  )
 
   test('blocks direct access to the product form for staff without PRODUCT_CREATE', async () => {
     setAccessToken('test-access-token')
@@ -724,10 +923,6 @@ describe('user app routing', () => {
       'only deletes after confirmation and returns to the product list',
       { timeout: 15000 },
       async () => {
-        const confirm = vi
-          .spyOn(window, 'confirm')
-          .mockReturnValueOnce(false)
-          .mockReturnValueOnce(true)
         vi.mocked(deleteProduct).mockResolvedValueOnce(undefined)
         const path = `/products/${listing.id}`
         const user = renderRoute(path)
@@ -735,16 +930,22 @@ describe('user app routing', () => {
         const button = await screen.findByRole('button', { name: 'Xóa tin' }, { timeout: 4000 })
 
         await user.click(button)
+        await user.click(
+          within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Hủy', exact: true }),
+        )
         expect(deleteProduct).not.toHaveBeenCalled()
         expect(router.state.location.pathname).toBe(path)
 
         await user.click(button)
+        const dialog = within(screen.getByRole('alertdialog'))
+        expect(dialog.getByText(listing.title, { exact: true })).toBeInTheDocument()
+        const submit = dialog.getByRole('button', { name: 'Xóa tin' })
+        expect(submit).toBeDisabled()
+        await user.type(dialog.getByRole('textbox'), 'XÓA')
+        await user.click(submit)
         await waitFor(() => expect(router.state.location.pathname).toBe('/products'), {
           timeout: 4000,
         })
-        expect(confirm).toHaveBeenCalledWith(
-          expect.stringContaining('Bạn có chắc muốn xóa tin này?'),
-        )
         expect(deleteProduct).toHaveBeenCalledExactlyOnceWith({ productId: listing.id })
         expect(queryClient.getQueryData(['products', 'detail', listing.id])).toMatchObject({
           status: 'DELETED',
@@ -754,33 +955,36 @@ describe('user app routing', () => {
     )
 
     test('keeps the listing on screen when delete fails', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       vi.mocked(deleteProduct).mockRejectedValueOnce(new Error('Delete failed'))
       const path = `/products/${listing.id}`
       const user = renderRoute(path)
 
       await user.click(await screen.findByRole('button', { name: 'Xóa tin' }, { timeout: 4000 }))
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Không thể xóa tin.')
+      const dialog = within(screen.getByRole('alertdialog'))
+      await user.type(dialog.getByRole('textbox'), 'XÓA')
+      await user.click(dialog.getByRole('button', { name: 'Xóa tin' }))
+      expect(await dialog.findByRole('alert')).toHaveTextContent('Không thể xóa tin.')
+      await user.keyboard('{Escape}')
       expect(router.state.location.pathname).toBe(path)
       expect(screen.getByRole('heading', { name: listing.title })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Xóa tin' })).toBeEnabled()
     })
 
-    test('hides and shows a listing, refreshing its status after each change', async () => {
+    test('hides a listing and restores it from the Undo toast', async () => {
       vi.mocked(changeProductStatus).mockImplementation(async ({ status }) => {
         vi.mocked(getProductById).mockResolvedValue({ ...listing, status })
       })
-      const user = renderRoute(`/products/${listing.id}`)
+      const user = renderRoute(`/products/${listing.id}`, routes, { withToast: true })
 
       queryClient.setQueryData(myProductsKey, { items: [listing] })
       await user.click(await screen.findByRole('button', { name: 'Ẩn tin' }, { timeout: 4000 }))
-      const show = await screen.findByRole('button', { name: 'Hiện tin' })
+      await screen.findByRole('button', { name: 'Hiện tin' })
       expect(screen.getByText('Đang ẩn')).toBeInTheDocument()
       expect(queryClient.getQueryState(myProductsKey)?.isInvalidated).toBe(true)
 
       queryClient.setQueryData(myProductsKey, { items: [{ ...listing, status: 'HIDDEN' }] })
-      await user.click(show)
+      await user.click(await screen.findByRole('button', { name: 'Hoàn tác' }))
       expect(await screen.findByRole('button', { name: 'Ẩn tin' })).toBeEnabled()
       expect(screen.getByText('Đang bán')).toBeInTheDocument()
       expect(queryClient.getQueryState(myProductsKey)?.isInvalidated).toBe(true)
@@ -941,6 +1145,37 @@ describe('user app routing', () => {
       )
     })
 
+    test('lets a store owner remove the saved catalog variant without changing the price', async () => {
+      const categoryId = '92d11df8-5bd0-4eb4-b86d-29a0f1ee5d60'
+      const variant = {
+        key: 'apple-iphone-16-pro-max-256gb',
+        brand: 'Apple',
+        model: 'iPhone 16 Pro Max',
+        storage: '256 GB',
+      }
+      vi.mocked(getProductById).mockResolvedValue({
+        ...listing,
+        categoryId,
+        catalogVariantKey: variant.key,
+      })
+      vi.mocked(getCatalogVariants).mockResolvedValue([variant])
+      const user = renderRoute(editPath)
+      const brand = await screen.findByRole('combobox', { name: 'Hãng' })
+      expect(brand).toHaveValue('Apple')
+      await user.selectOptions(brand, '')
+      await user.click(screen.getByRole('button', { name: 'Lưu' }))
+      await waitFor(() =>
+        expect(updateProduct).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            productId: listing.id,
+            version: listing.version,
+            price: listing.price,
+            catalogVariantKey: '',
+          }),
+        ),
+      )
+    })
+
     test('lets delegated staff open a coworker listing edit form without resolving an owned store', async () => {
       vi.mocked(getMe).mockResolvedValue({
         id: 'manager',
@@ -991,7 +1226,9 @@ describe('user app routing', () => {
   })
 
   test('displays the newest product and navigates to its details', async () => {
-    vi.mocked(searchProducts).mockResolvedValue({ items: [product] })
+    vi.mocked(searchProducts).mockResolvedValue({
+      items: [{ ...product, verifiedAppraiserId: 'verified-appraiser' }],
+    })
     vi.mocked(getProductById).mockResolvedValue({
       ...product,
       status: 'ACTIVE',
@@ -1006,6 +1243,8 @@ describe('user app routing', () => {
 
     const productLink = await screen.findByRole('link', { name: /Test product/ }, { timeout: 4000 })
     expect(productLink).toHaveAttribute('href', `/products/${product.id}`)
+    expect(within(productLink).getByRole('img', { name: 'Đã thẩm định giá' })).toBeVisible()
+    expect(within(productLink).queryByText('Đã thẩm định giá')).not.toBeInTheDocument()
     expect(screen.getByText('Như mới')).toBeInTheDocument()
     expect(screen.getByText(/250\.000/)).toHaveTextContent(/250\.000\s*₫/)
     expect(screen.getByText('Chưa có ảnh sản phẩm')).toBeInTheDocument()
@@ -2204,20 +2443,24 @@ describe('user app routing', () => {
       }
       vi.mocked(getStoreStaff).mockResolvedValueOnce([member]).mockResolvedValue([])
       vi.mocked(removeStoreStaff).mockResolvedValueOnce(undefined)
-      const confirm = vi
-        .spyOn(window, 'confirm')
-        .mockReturnValueOnce(false)
-        .mockReturnValueOnce(true)
       const user = renderRoute('/store/staff')
       const button = await screen.findByRole('button', { name: 'Xóa nhân viên' })
 
       await user.click(button)
+      await user.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Hủy', exact: true }),
+      )
       expect(removeStoreStaff).not.toHaveBeenCalled()
       expect(screen.getByRole('heading', { name: member.fullName })).toBeInTheDocument()
 
       await user.click(button)
+      const dialog = within(screen.getByRole('alertdialog'))
+      expect(dialog.getByText(member.fullName, { exact: true })).toBeInTheDocument()
+      const submit = dialog.getByRole('button', { name: 'Thu hồi quyền' })
+      expect(submit).toBeDisabled()
+      await user.type(dialog.getByRole('textbox'), member.fullName)
+      await user.click(submit)
       expect(await screen.findByRole('heading', { name: 'Chưa có nhân viên' })).toBeInTheDocument()
-      expect(confirm).toHaveBeenCalledWith(expect.stringContaining(member.fullName))
       expect(vi.mocked(removeStoreStaff).mock.calls[0][0]).toEqual({ staffId: member.id })
       expect(removeStoreStaff).toHaveBeenCalledOnce()
       expect(getStoreStaff).toHaveBeenCalledTimes(2)
@@ -2232,13 +2475,16 @@ describe('user app routing', () => {
       }
       vi.mocked(getStoreStaff).mockResolvedValue([member])
       vi.mocked(removeStoreStaff).mockRejectedValueOnce(new Error('Removal failed'))
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       const user = renderRoute('/store/staff')
       const button = await screen.findByRole('button', { name: 'Xóa nhân viên' })
 
       await user.click(button)
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Không thể xóa nhân viên.')
+      const dialog = within(screen.getByRole('alertdialog'))
+      await user.type(dialog.getByRole('textbox'), member.fullName)
+      await user.click(dialog.getByRole('button', { name: 'Thu hồi quyền' }))
+      expect(await dialog.findByRole('alert')).toHaveTextContent('Không thể xóa nhân viên.')
+      await user.keyboard('{Escape}')
       expect(screen.getByRole('heading', { name: member.fullName })).toBeInTheDocument()
       expect(button).toBeEnabled()
       expect(getStoreStaff).toHaveBeenCalledOnce()

@@ -39,14 +39,14 @@ export function AppraiserProfilePreviewCard({
 
   return (
     <aside className="appraiser-preview-card">
-      <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-        <p className="text-xs font-semibold text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border pb-3">
+        <p className="text-xs font-semibold whitespace-nowrap text-muted-foreground">
           {t(isActive ? 'appraiser.profile.publicCardTitle' : 'appraiser.profile.livePreviewTitle')}
         </p>
         {isActive && profileData?.id && (
           <Link
             to={`/appraisers/${profileData.id}`}
-            className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap text-foreground underline-offset-4 hover:underline"
           >
             <span>{t('appraiser.profile.viewPublicProfile')}</span>
             <ExternalLink aria-hidden="true" className="size-3" />

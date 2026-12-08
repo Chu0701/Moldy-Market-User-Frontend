@@ -109,7 +109,11 @@ export function CheckoutPaymentPage() {
         </div>
         <aside className="checkout-panel" aria-labelledby="checkout-payment-total">
           <h2 id="checkout-payment-total">{t('checkoutPayment.total')}</h2>
-          <ProductPrice value={checkout.totalAmount} className="text-2xl font-semibold" />
+          <ProductPrice
+            value={checkout.totalAmount}
+            maximumFractionDigits={0}
+            className="text-2xl font-semibold"
+          />
           {Number(checkout.discountAmount) > 0 && (
             <p className="flex flex-wrap justify-between gap-3 text-sm text-primary">
               <span>
@@ -118,7 +122,7 @@ export function CheckoutPaymentPage() {
                   : t('checkoutPayment.discount')}
               </span>
               <span>
-                -<ProductPrice value={checkout.discountAmount} />
+                -<ProductPrice value={checkout.discountAmount} maximumFractionDigits={0} />
               </span>
             </p>
           )}

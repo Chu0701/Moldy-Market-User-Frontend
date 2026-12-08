@@ -85,7 +85,9 @@ export function TransactionsPage() {
   }
 
   const payments = query.data ?? []
-  const pendingPayments = payments.filter((payment) => payment.paymentStatus === 'PENDING')
+  const pendingPayments = payments.filter(
+    (payment) => payment.paymentStatus === 'PENDING' && payment.method !== 'COD',
+  )
   const normalizedSearch = searchTerm.trim().toLowerCase()
 
   const filteredPayments = payments.filter((payment) => {
@@ -153,17 +155,16 @@ export function TransactionsPage() {
       </header>
 
       {payments.length === 0 ? (
-        <div className="grid justify-items-start gap-4">
-          <EmptyState
-            icon={ReceiptText}
-            title={t('transactions.emptyTitle')}
-            description={t('transactions.emptyDescription')}
-            className="w-full"
-          />
-          <Button asChild variant="outline">
-            <Link to="/orders">{t('transactions.viewOrders')}</Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={ReceiptText}
+          title={t('transactions.emptyTitle')}
+          description={t('transactions.emptyDescription')}
+          action={
+            <Button asChild variant="outline">
+              <Link to="/orders">{t('transactions.viewOrders')}</Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           {pendingPayments.length > 0 && (
@@ -244,7 +245,7 @@ export function TransactionsPage() {
               description={t('transactions.emptyFilterDescription')}
             />
           ) : (
-            <div className="kn-table-card">
+            <div className="kn-table-card overflow-hidden">
               <div className="kn-table-toolbar">
                 <div className="flex items-baseline gap-2.5">
                   <h2 className="font-sans text-sm font-semibold tracking-tight">
@@ -258,7 +259,7 @@ export function TransactionsPage() {
 
               <div
                 aria-hidden="true"
-                className="hidden h-9.5 items-center gap-4 border-b border-border bg-surface-subtle/90 px-5 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)_8.5rem_8rem_6.5rem]"
+                className="hidden h-9.5 items-center gap-4 border-b border-border bg-surface-subtle/90 px-5 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[8rem_minmax(0,1fr)_8.5rem_7.5rem_9.5rem]"
               >
                 <span>{t('table.payment')}</span>
                 <span>{t('table.method')}</span>
@@ -270,12 +271,13 @@ export function TransactionsPage() {
               <ul className="divide-y divide-border" aria-label={t('transactions.listLabel')}>
                 {filteredPayments.map((payment) => {
                   const meta = getStatusMeta(payment.paymentStatus)
-                  const isPending = payment.paymentStatus === 'PENDING'
+                  const isPendingTransfer =
+                    payment.paymentStatus === 'PENDING' && payment.method !== 'COD'
                   const isCopied = copiedId === payment.id
                   return (
                     <li
                       key={payment.id}
-                      className="grid gap-2.5 px-4 py-3.5 text-sm transition-colors duration-150 hover:bg-surface-subtle sm:grid-cols-[8.5rem_minmax(0,1fr)_8.5rem_8rem_6.5rem] sm:items-center sm:gap-4 sm:px-5"
+                      className="grid gap-2.5 px-4 py-3.5 text-sm transition-colors duration-150 hover:bg-surface-subtle sm:grid-cols-[8rem_minmax(0,1fr)_8.5rem_7.5rem_9.5rem] sm:items-center sm:gap-4 sm:px-5"
                     >
                       <div className="flex items-center justify-between gap-2 sm:justify-start">
                         <div className="inline-flex items-center gap-1.5">
@@ -343,14 +345,14 @@ export function TransactionsPage() {
 
                       <div className="flex items-center justify-between gap-2 sm:contents">
                         <div className="font-semibold whitespace-nowrap tabular-nums sm:text-right">
-                          <ProductPrice value={payment.amount} />
+                          <ProductPrice value={payment.amount} maximumFractionDigits={0} />
                         </div>
 
                         <div className="whitespace-nowrap sm:text-right">
                           {payment.checkoutGroupId ? (
                             <Button
                               asChild
-                              variant={isPending ? 'default' : 'outline'}
+                              variant={isPendingTransfer ? 'default' : 'outline'}
                               size="xs"
                               className="h-8 gap-1 px-2.5 text-xs"
                             >
@@ -360,7 +362,9 @@ export function TransactionsPage() {
                               >
                                 <span>
                                   {t(
-                                    isPending ? 'transactions.payNow' : 'transactions.detailShort',
+                                    isPendingTransfer
+                                      ? 'transactions.payNow'
+                                      : 'transactions.detailShort',
                                   )}
                                 </span>
                                 <ArrowUpRight className="size-3.5" aria-hidden="true" />

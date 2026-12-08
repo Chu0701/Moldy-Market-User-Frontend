@@ -2,18 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { Button } from '@/components/ui/button'
+import { AppraisalListingPreview } from '@/features/appraiser/components/AppraisalListingPreview'
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
 import { AppraiserPageShell } from '@/features/appraiser/components/AppraiserPageShell'
 import {
   useMyAppraiserProfile,
-  useOpenAppraisalRequest,
+  useAppraisalRequest,
   useApplyToAppraisalRequest,
+  useClaimAppraisalRequest,
 } from '@/features/appraiser/hooks/useAppraiserData'
 import { applicationSchema } from '@/features/appraiser/schemas/appraiserSchemas'
 import { useSession } from '@/features/auth/hooks/useSession'
@@ -23,12 +25,14 @@ import { useCurrentTime } from '@/features/appraiser/hooks/useCurrentTime'
 export function AppraiserRequestDetailPage() {
   const { t, i18n } = useTranslation()
   const { requestId } = useParams()
+  const navigate = useNavigate()
   const now = useCurrentTime()
   const { profileQuery: sessionQuery } = useSession()
   const userId = sessionQuery.data?.id
-  const requestQuery = useOpenAppraisalRequest(userId, requestId)
+  const requestQuery = useAppraisalRequest(userId, requestId)
   const appraiserQuery = useMyAppraiserProfile(userId)
   const applyMutation = useApplyToAppraisalRequest(userId, requestId)
+  const claimMutation = useClaimAppraisalRequest(userId)
   const [success, setSuccess] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const { register, handleSubmit, formState } = useForm({
@@ -62,6 +66,22 @@ export function AppraiserRequestDetailPage() {
             : 'appraiser.errors.submitFailed',
       )
       void requestQuery.refetch()
+    }
+  }
+
+  async function claimRequest() {
+    setSubmitError('')
+    try {
+      const assignment = await claimMutation.mutateAsync(requestId)
+      void navigate(`/appraiser/assignments/${encodeURIComponent(assignment.id)}`)
+    } catch (error) {
+      setSubmitError(
+        error?.code === 'APPRAISAL_SHOP_COOLDOWN'
+          ? 'products.create.appraisalCooldown'
+          : error?.status === 409
+            ? 'appraiser.requestDetail.requestChanged'
+            : 'appraiser.requestDetail.forbiddenError',
+      )
     }
   }
 
@@ -121,54 +141,89 @@ export function AppraiserRequestDetailPage() {
   const deadlinePassed = request.deadline && now > 0 && new Date(request.deadline).getTime() < now
   const isOwnRequest = Boolean(appraiser?.userId && request.sellerId === appraiser.userId)
   const appraiserActive = appraiser?.status === 'ACTIVE'
+  const isDirect = request.listing?.pendingAppraisal
 
   return (
     <AppraiserPageShell
-      title={t('appraiser.requestDetail.title')}
-      description={t('appraiser.requestDetail.description')}
+      title={isDirect ? request.listing.title : t('appraiser.requestDetail.title')}
+      description={isDirect ? undefined : t('appraiser.requestDetail.description')}
+      actions={
+        <Button asChild variant="outline">
+          <Link to="/appraiser/requests">{t('appraiser.requestDetail.backToQueue')}</Link>
+        </Button>
+      }
     >
       <div className="space-y-5">
-        <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <AppraiserStatusBadge domain="request" status={request.status} />
-            <span className="text-xs text-muted-foreground">
-              {t('appraiser.requestDetail.reference', { id: request.id })}
-            </span>
-          </div>
-          <h2 className="mt-4 text-xl font-semibold">{t('appraiser.requestDetail.requestInfo')}</h2>
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-7">{request.description}</p>
-          <dl className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                {t('appraiser.requestDetail.listingId')}
-              </dt>
-              <dd className="mt-1 break-all font-mono text-xs">{request.listingId}</dd>
+        {!isDirect && (
+          <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <AppraiserStatusBadge domain="request" status={request.status} />
+              <span className="text-xs text-muted-foreground">
+                {t('appraiser.requestDetail.reference', { id: request.id })}
+              </span>
             </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                {t('appraiser.requestDetail.sellerReference')}
-              </dt>
-              <dd className="mt-1 break-all font-mono text-xs">{request.sellerId}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                {t('appraiser.requestDetail.expectedPrice')}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold tabular-nums">
-                {formatVnd(request.expectedPrice, i18n.language)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">
-                {t('appraiser.requestDetail.deadline')}
-              </dt>
-              <dd className="mt-1 text-sm">{formatLocalDate(request.deadline, i18n.language)}</dd>
-            </div>
-          </dl>
-          <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">
-            {t('appraiser.requestDetail.listingLimit')}
-          </p>
-        </section>
+            <h2 className="mt-4 text-xl font-semibold">
+              {t('appraiser.requestDetail.requestInfo')}
+            </h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-7">{request.description}</p>
+            <dl className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t('appraiser.requestDetail.listingId')}
+                </dt>
+                <dd className="mt-1 break-all font-mono text-xs">{request.listingId}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t('appraiser.requestDetail.sellerReference')}
+                </dt>
+                <dd className="mt-1 break-all font-mono text-xs">{request.sellerId}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t('appraiser.requestDetail.expectedPrice')}
+                </dt>
+                <dd className="mt-1 text-sm font-semibold tabular-nums">
+                  {formatVnd(request.expectedPrice, i18n.language)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t('appraiser.requestDetail.deadline')}
+                </dt>
+                <dd className="mt-1 text-sm">{formatLocalDate(request.deadline, i18n.language)}</dd>
+              </div>
+            </dl>
+            {!request.listing && (
+              <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">
+                {t('appraiser.requestDetail.listingLimit')}
+              </p>
+            )}
+          </section>
+        )}
+
+        {request.listing && (
+          <AppraisalListingPreview listing={request.listing} showTitle={!isDirect}>
+            {isDirect && (
+              <dl className="appraisal-row-meta border-t border-border pt-3">
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    {t('appraiser.requestDetail.expectedPrice')}
+                  </dt>
+                  <dd className="font-semibold tabular-nums">
+                    {formatVnd(request.expectedPrice, i18n.language)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="sr-only">{t('appraiser.requestDetail.status')}</dt>
+                  <dd>
+                    <AppraiserStatusBadge domain="request" status={request.status} />
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </AppraisalListingPreview>
+        )}
 
         {deadlinePassed ? (
           <EmptyState
@@ -224,6 +279,20 @@ export function AppraiserRequestDetailPage() {
               </p>
             </div>
           </div>
+        ) : request.listing?.pendingAppraisal ? (
+          <section className="space-y-3 rounded-xl border border-border bg-card p-5">
+            <p className="text-sm text-muted-foreground">
+              {t('appraiser.requestDetail.claimHint')}
+            </p>
+            {submitError && (
+              <p role="alert" className="appraisal-notice appraisal-notice-error">
+                {t(submitError)}
+              </p>
+            )}
+            <Button disabled={claimMutation.isPending} onClick={() => void claimRequest()}>
+              {t('appraiser.requestDetail.claim')}
+            </Button>
+          </section>
         ) : success ? (
           <div
             role="status"
@@ -246,10 +315,7 @@ export function AppraiserRequestDetailPage() {
               </p>
             </div>
             {submitError && (
-              <p
-                role="alert"
-                className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              >
+              <p role="alert" className="appraisal-notice appraisal-notice-error">
                 {t(submitError)}
               </p>
             )}

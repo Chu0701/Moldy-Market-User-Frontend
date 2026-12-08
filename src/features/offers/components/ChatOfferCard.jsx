@@ -153,9 +153,7 @@ export function ChatOfferCard({ offerId, userId, peerName, isMine, fallbackText 
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold tracking-wide text-foreground/80 uppercase">
-            {headerLabel}
-          </span>
+          <span className="text-xs font-semibold text-foreground/85">{headerLabel}</span>
           {offer.roundNumber > 0 && (
             <span
               className="offer-round-pill cursor-help"
@@ -192,8 +190,16 @@ export function ChatOfferCard({ offerId, userId, peerName, isMine, fallbackText 
             {offer.productTitle || t('offers.productRef', { id: offer.productId.slice(0, 8) })}
           </p>
           <div className="offer-price-pair mt-0.5">
-            <ProductPrice value={offer.price} className="text-sm font-bold text-foreground" />
-            <ProductPrice value={offer.originalPrice} className="offer-price-original" />
+            <ProductPrice
+              value={offer.price}
+              maximumFractionDigits={0}
+              className="text-sm font-bold text-foreground"
+            />
+            <ProductPrice
+              value={offer.originalPrice}
+              maximumFractionDigits={0}
+              className="offer-price-original"
+            />
             {discountPercent > 0 && (
               <span className="offer-discount-pill">−{discountPercent}%</span>
             )}
@@ -242,7 +248,8 @@ export function ChatOfferCard({ offerId, userId, peerName, isMine, fallbackText 
             >
               <Zap aria-hidden="true" className="size-3.5" />
               <span>
-                {t('offers.actions.orderNowAtOffer')} · <ProductPrice value={offer.price} />
+                {t('offers.actions.orderNowAtOffer')} ·{' '}
+                <ProductPrice value={offer.price} maximumFractionDigits={0} />
               </span>
             </Button>
           )}

@@ -186,7 +186,14 @@ export function NotificationsPage() {
                 >
                   <span>{tab.label}</span>
                   {tab.unread > 0 && (
-                    <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums">
+                    <span
+                      className={cn(
+                        'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums',
+                        active
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-foreground/10 text-foreground',
+                      )}
+                    >
                       {tab.unread}
                     </span>
                   )}
@@ -199,7 +206,7 @@ export function NotificationsPage() {
             <div className="space-y-6" aria-busy={busy}>
               {groupedSections.map((group) => (
                 <section key={group.key} className="space-y-2.5">
-                  <h2 className="px-1 font-sans text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  <h2 className="px-1 font-sans text-xs font-semibold text-muted-foreground">
                     {t(`notifications.groups.${group.key}`)}
                   </h2>
                   <ul
@@ -230,19 +237,18 @@ export function NotificationsPage() {
               {t('notifications.moreAvailable')}
             </p>
           ) : (
-            <div className="grid justify-items-start gap-4">
-              <EmptyState
-                icon={Bell}
-                title={t('notifications.emptyTitle')}
-                description={t('notifications.emptyDescription')}
-                className="w-full"
-              />
-              {inRouter && (
-                <Button asChild variant="outline">
-                  <Link to="/products">{t('orders.browseProducts')}</Link>
-                </Button>
-              )}
-            </div>
+            <EmptyState
+              icon={Bell}
+              title={t('notifications.emptyTitle')}
+              description={t('notifications.emptyDescription')}
+              action={
+                inRouter ? (
+                  <Button asChild variant="outline">
+                    <Link to="/products">{t('orders.browseProducts')}</Link>
+                  </Button>
+                ) : null
+              }
+            />
           )}
 
           {query.hasNextPage && (

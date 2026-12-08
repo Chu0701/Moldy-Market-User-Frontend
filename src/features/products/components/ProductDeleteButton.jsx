@@ -3,15 +3,17 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { useConfirmProductDelete } from '@/features/products/hooks/useConfirmProductDelete'
 import { productKeys } from '@/features/products/hooks/useProductSearch'
 import { deleteProduct } from '@/services/products/productService'
 
-export function ProductDeleteButton({ productId }) {
+export function ProductDeleteButton({ productId, productName }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const confirmDelete = useConfirmProductDelete()
 
-  const { mutate, isPending, error } = useMutation({
+  const { mutateAsync, isPending } = useMutation({
     mutationFn: () => deleteProduct({ productId }),
     onSuccess: async () => {
       const detailKey = productKeys.detail(productId)
@@ -27,23 +29,16 @@ export function ProductDeleteButton({ productId }) {
     },
   })
 
-  function confirmDelete() {
-    if (window.confirm(t('products.delete.confirm'))) {
-      mutate()
-    }
-  }
-
   return (
     <div className="grid gap-2">
-      <Button type="button" variant="destructive" disabled={isPending} onClick={confirmDelete}>
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={isPending}
+        onClick={() => void confirmDelete(productName, () => mutateAsync())}
+      >
         {t(isPending ? 'products.delete.pending' : 'products.delete.action')}
       </Button>
-
-      {error && (
-        <p className="product-create-error" role="alert">
-          {t(error.status === 403 ? 'feedback.forbiddenMessage' : 'products.delete.submitError')}
-        </p>
-      )}
     </div>
   )
 }

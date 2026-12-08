@@ -16,6 +16,7 @@ import { Link, useInRouterContext } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import {
+  formatNotificationMessage,
   formatRelativeNotificationTime,
   getNotificationLink,
   getNotificationVisual,
@@ -125,7 +126,7 @@ export function NotificationItem({ item, busy, onUpdate }) {
                 !item.read ? 'text-foreground/80' : 'text-muted-foreground',
               )}
             >
-              {item.message}
+              {formatNotificationMessage(item.message, i18n.resolvedLanguage)}
             </p>
           )}
 

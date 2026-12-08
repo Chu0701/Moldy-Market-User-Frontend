@@ -155,17 +155,16 @@ export function CartPage() {
       </header>
 
       {items.length === 0 ? (
-        <div className="grid justify-items-start gap-4">
-          <EmptyState
-            icon={ShoppingBag}
-            title={t('cart.emptyTitle')}
-            description={t('cart.emptyDescription')}
-            className="w-full"
-          />
-          <Button asChild>
-            <Link to="/products">{t('orders.browseProducts')}</Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={ShoppingBag}
+          title={t('cart.emptyTitle')}
+          description={t('cart.emptyDescription')}
+          action={
+            <Button asChild>
+              <Link to="/products">{t('orders.browseProducts')}</Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="cart-layout">
           <div className="grid min-w-0 gap-4">
@@ -311,6 +310,7 @@ export function CartPage() {
                 <p>{t('cart.subtotal', { count: query.data.totalItems })}</p>
                 <ProductPrice
                   value={query.data.subtotal}
+                  maximumFractionDigits={0}
                   className="font-medium text-foreground tabular-nums"
                 />
               </div>
@@ -320,6 +320,7 @@ export function CartPage() {
                 </p>
                 <ProductPrice
                   value={selectedTotal}
+                  maximumFractionDigits={0}
                   className="text-xl font-semibold tracking-tight text-foreground tabular-nums"
                 />
               </div>

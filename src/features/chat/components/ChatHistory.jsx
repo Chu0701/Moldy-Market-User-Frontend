@@ -247,7 +247,7 @@ export function ChatHistory({ conversation, userId, title, realtime, productCont
             to="/chat"
             aria-label={t('chat.backToList')}
             title={t('chat.backToList')}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           >
             <ArrowLeft className="size-4.5" aria-hidden="true" />
           </Link>
@@ -309,6 +309,7 @@ export function ChatHistory({ conversation, userId, title, realtime, productCont
               </Link>
               <ProductPrice
                 value={activeProduct.price}
+                maximumFractionDigits={0}
                 className="text-xs font-bold text-foreground tabular-nums"
               />
             </div>

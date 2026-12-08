@@ -153,7 +153,7 @@ export function HeaderSearchBar() {
           aria-autocomplete="list"
           aria-expanded={showRecentDropdown || showSuggestDropdown}
           placeholder={t('navigation.quickSearchPlaceholder')}
-          className="min-h-11 w-full rounded-full border border-input bg-surface-subtle pr-11 pl-4 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-foreground/50 focus:bg-background focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+          className="min-h-11 w-full text-ellipsis rounded-full border border-input bg-surface-subtle pr-10 pl-3.5 text-base text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-foreground/50 focus:bg-background focus-visible:ring-2 focus-visible:ring-ring sm:pr-11 sm:pl-4 sm:text-sm"
         />
         <button
           type="submit"
@@ -171,7 +171,7 @@ export function HeaderSearchBar() {
           className="kn-popover-enter absolute right-0 left-0 z-40 mt-1.5 overflow-hidden rounded-lg border border-border bg-card shadow-md"
         >
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="text-xs font-medium text-muted-foreground">
               {t('navigation.searchSuggestions')}
             </span>
             {suggestQuery.isFetching && (
@@ -208,7 +208,7 @@ export function HeaderSearchBar() {
       {showRecentDropdown && (
         <div className="kn-popover-enter absolute right-0 left-0 z-40 mt-1.5 overflow-hidden rounded-lg border border-border bg-card shadow-md">
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="text-xs font-medium text-muted-foreground">
               {t('navigation.recentSearches')}
             </span>
             <button

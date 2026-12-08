@@ -164,7 +164,7 @@ export function StorePublicPage() {
                       `-${voucher.discountValue}%`
                     ) : (
                       <>
-                        -<ProductPrice value={voucher.discountValue} />
+                        -<ProductPrice value={voucher.discountValue} maximumFractionDigits={0} />
                       </>
                     )}
                   </span>

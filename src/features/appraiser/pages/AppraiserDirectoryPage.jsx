@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useSession } from '@/features/auth/hooks/useSession'
@@ -30,9 +31,11 @@ export function AppraiserDirectoryPage() {
   })
   const flatCategories = useMemo(() => flatten(categories.data ?? []), [categories.data])
   return (
-    <main className="space-y-6">
+    <section className="space-y-6">
       <header>
-        <h1>{t('appraiserDirectory.title')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          {t('appraiserDirectory.title')}
+        </h1>
         <p className="mt-2 text-muted-foreground">{t('appraiserDirectory.description')}</p>
       </header>
       <label className="grid max-w-md gap-2 text-sm">
@@ -77,7 +80,10 @@ export function AppraiserDirectoryPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {experts.data.items.map((expert) => (
               <article key={expert.id} className="rounded-xl border border-border bg-card p-5">
-                <h2 className="font-semibold">{expert.fullName}</h2>
+                <div className="flex items-center gap-3">
+                  <UserAvatar src={expert.avatarUrl} name={expert.fullName} size="md" />
+                  <h2 className="font-semibold">{expert.fullName}</h2>
+                </div>
                 <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{expert.bio}</p>
                 <p className="mt-3 text-sm">
                   {expert.categories?.map((category) => category.categoryName).join(' · ')}
@@ -88,7 +94,7 @@ export function AppraiserDirectoryPage() {
                     count: expert.totalCompletedAppraisals ?? 0,
                   })}
                 </p>
-                <Button asChild variant="outline" className="mt-4">
+                <Button asChild variant="outline" className="mt-4 min-h-9 px-3.5">
                   <Link to={`/appraisers/${encodeURIComponent(expert.id)}`}>
                     {t('appraiserDirectory.profile')}
                   </Link>
@@ -119,6 +125,6 @@ export function AppraiserDirectoryPage() {
           )}
         </div>
       )}
-    </main>
+    </section>
   )
 }

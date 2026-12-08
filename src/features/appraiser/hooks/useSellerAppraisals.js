@@ -3,12 +3,14 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import {
   acceptAppraisalReport,
+  cancelAppraisalAssignment,
   cancelAppraisalInvitation,
   cancelAppraisalRequest,
   createAppraisalRequest,
   createAppraisalReview,
   createAppraisalInvitation,
   getAppraisalReportHistory,
+  getAppraisalRequest,
   getAssignmentReview,
   getMyAppraisalRequests,
   getRequestApplications,
@@ -39,7 +41,7 @@ export function useOwnedAppraisalRequest(userId, requestId) {
             while (page <= 1000) {
               const result = await getMyAppraisalRequests({ page, size: 100, signal })
               const ownRequest = result.items.find((item) => item.id === requestId)
-              if (ownRequest) return ownRequest
+              if (ownRequest) return getAppraisalRequest({ requestId, signal })
               if (!result.hasNext) return null
               page += 1
             }
@@ -133,10 +135,13 @@ export function useSelectRequestAppraiser(userId) {
   return useSellerMutation(userId, selectAppraiserForRequest)
 }
 export function useAcceptSellerReport(userId) {
-  return useSellerMutation(userId, acceptAppraisalReport)
+  return useSellerMutation(userId, acceptAppraisalReport, [['products']])
 }
 export function useRejectSellerReport(userId) {
   return useSellerMutation(userId, rejectAppraisalReport)
+}
+export function useCancelSellerAssignment(userId) {
+  return useSellerMutation(userId, cancelAppraisalAssignment, [['products']])
 }
 export function useCreateSellerReview(userId) {
   return useSellerMutation(userId, createAppraisalReview)

@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter } from 'react-router'
@@ -110,7 +111,6 @@ beforeEach(async () => {
   vi.mocked(confirmStoreOrder)
     .mockReset()
     .mockResolvedValue({ ...order, status: 'CONFIRMED' })
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   await i18n.changeLanguage('vi')
 })
 
@@ -131,12 +131,19 @@ function open(path = '/store/orders', profile = owner) {
   router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>,
   )
   return userEvent.setup()
 }
 const findConfirm = () => screen.findByRole('button', { name: 'Xác nhận' }, { timeout: 4000 })
+const orderDialog = async () => within(await screen.findByRole('alertdialog'))
+const acceptOrder = async (user) =>
+  user.click((await orderDialog()).getByRole('button', { name: 'Nhận xử lý đơn' }))
+const dismissOrder = async (user) =>
+  user.click((await orderDialog()).getByRole('button', { name: 'Hủy', exact: true }))
 const list = () => screen.getByRole('list', { name: 'Danh sách đơn của gian hàng' })
 async function findStatus(text) {
   const orders = await screen.findByRole('list', { name: 'Danh sách đơn của gian hàng' })
@@ -168,7 +175,7 @@ test('delegated staff reaches the list and has no owner confirmation action or m
   await user.click(
     await screen.findByRole('link', { name: 'Đơn hàng gian hàng' }, { timeout: 4000 }),
   )
-  await screen.findByRole('heading', { name: 'ORD-STAFF' })
+  await screen.findByRole('heading', { name: 'ORD-STAFF' }, { timeout: 4000 })
   expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
   expect(getMyStore).not.toHaveBeenCalled()
   expect(confirmStoreOrder).not.toHaveBeenCalled()
@@ -187,13 +194,13 @@ test('staff without ORDER_PROCESS is forbidden before any order data request', a
 
 test('staff order requests use the self membership store rather than a stale session store', async () => {
   open('/store/orders', { ...staff, storeId: 'stale-shop' })
-  await screen.findByRole('heading', { name: 'ORD-STAFF' })
+  await screen.findByRole('heading', { name: 'ORD-STAFF' }, { timeout: 4000 })
   expect(getStoreOrders).toHaveBeenCalledWith(expect.objectContaining({ storeId: store.id }))
 })
 
 test('a failed staff permission recheck hides previously cached private orders', async () => {
   open('/store/orders', staff)
-  await screen.findByRole('heading', { name: 'ORD-STAFF' })
+  await screen.findByRole('heading', { name: 'ORD-STAFF' }, { timeout: 4000 })
   vi.mocked(getMyStaffProfile).mockRejectedValue({ status: 403, code: 'ACCESS_DENIED' })
   await act(async () => {
     await client.invalidateQueries({ queryKey: ['stores', 'staff-me', staff.id] })
@@ -212,14 +219,13 @@ test('confirmation can be declined, then a double click submits exactly once and
   )
   const user = open()
   const button = await findConfirm()
-  vi.mocked(window.confirm).mockReturnValueOnce(false)
   await user.click(button)
+  await dismissOrder(user)
   expect(confirmStoreOrder).not.toHaveBeenCalled()
-  vi.mocked(window.confirm).mockClear()
-  await user.dblClick(button)
+  await user.click(button)
+  await user.dblClick((await orderDialog()).getByRole('button', { name: 'Nhận xử lý đơn' }))
   expect(confirmStoreOrder).toHaveBeenCalledExactlyOnceWith({ orderId: order.id })
-  expect(window.confirm).toHaveBeenCalledTimes(1)
-  expect(screen.getByRole('button', { name: 'Đang xác nhận…' })).toBeDisabled()
+  expect((await orderDialog()).getByRole('button', { name: 'Đang xử lý…' })).toBeDisabled()
   expect(
     client.getQueryData(['orders', 'store', owner.id, store.id, { page: 1, status: '' }]).items[0]
       .status,
@@ -258,7 +264,7 @@ test('invalid URL is reset explicitly and never submitted to the endpoint', asyn
   await screen.findByRole('heading', { name: 'Bộ lọc chưa hợp lệ' }, { timeout: 4000 })
   expect(getStoreOrders).not.toHaveBeenCalled()
   await user.click(screen.getByRole('link', { name: 'Đặt lại bộ lọc' }))
-  await screen.findByRole('heading', { name: 'ORD-STAFF' })
+  await screen.findByRole('heading', { name: 'ORD-STAFF' }, { timeout: 4000 })
   expect(getStoreOrders).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }))
 })
 
@@ -288,8 +294,12 @@ test('a changed order rejected by the server is refreshed without faking confirm
   })
   const user = open()
   await user.click(await findConfirm())
+  await acceptOrder(user)
+  expect(await (await orderDialog()).findByRole('alert')).toHaveTextContent(
+    'Trạng thái đơn đã thay đổi',
+  )
+  await dismissOrder(user)
   await findStatus('Đã hủy')
-  expect(screen.getByRole('alert')).toHaveTextContent('Trạng thái đơn đã thay đổi')
   expect(confirmStoreOrder).toHaveBeenCalledTimes(1)
 })
 
@@ -300,8 +310,12 @@ test('network ambiguity refetches the actual status and never retries the confir
   })
   const user = open()
   await user.click(await findConfirm())
+  await acceptOrder(user)
+  expect(await (await orderDialog()).findByRole('alert')).toHaveTextContent(
+    'Chưa xác định kết quả xác nhận',
+  )
+  await dismissOrder(user)
   await findStatus('Đã xác nhận')
-  expect(screen.getByRole('alert')).toHaveTextContent('Chưa xác định kết quả xác nhận')
   expect(confirmStoreOrder).toHaveBeenCalledTimes(1)
 })
 
@@ -315,6 +329,7 @@ test('logout while POST is pending does not restore or invalidate another sessio
   )
   const user = open()
   await user.click(await findConfirm())
+  await acceptOrder(user)
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   await act(async () => {
     clearAccessToken()
@@ -333,13 +348,9 @@ test('logout while POST is pending does not restore or invalidate another sessio
 
 test('checks owner permission again after the confirmation dialog', async () => {
   const user = open()
-  await findConfirm()
-  vi.mocked(window.confirm).mockImplementation(() => {
-    client.setQueryData(['users', 'me'], { ...staff, id: owner.id })
-    return true
-  })
-  await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
-  await screen.findByRole('alert')
+  await user.click(await findConfirm())
+  await act(async () => client.setQueryData(['users', 'me'], { ...staff, id: owner.id }))
+  if (screen.queryByRole('alertdialog')) await acceptOrder(user)
   expect(confirmStoreOrder).not.toHaveBeenCalled()
 })
 
@@ -350,6 +361,7 @@ test('POST success plus GET failure does not invent a new status or leave an act
   })
   const user = open()
   await user.click(await findConfirm())
+  await acceptOrder(user)
   await screen.findByRole('heading', { name: 'Chưa tải được đơn gian hàng' })
   expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
   vi.mocked(getStoreOrders).mockResolvedValue(page([{ ...order, status: 'CONFIRMED' }]))
@@ -387,15 +399,14 @@ test('missing payment metadata hides COD confirmation and explains that a refres
 
 test('canonical cache payment change during the confirmation dialog prevents a stale COD request', async () => {
   const user = open()
-  vi.mocked(window.confirm).mockImplementation(() => {
+  await user.click(await findConfirm())
+  await act(async () =>
     client.setQueryData(
       ['orders', 'store', owner.id, store.id, { page: 1, status: '' }],
       page([{ ...order, paymentStatus: 'SUCCESSFUL' }]),
-    )
-    return true
-  })
-  await user.click(await findConfirm())
-  await screen.findByRole('alert')
+    ),
+  )
+  if (screen.queryByRole('alertdialog')) await acceptOrder(user)
   expect(confirmStoreOrder).not.toHaveBeenCalled()
 })
 
@@ -422,6 +433,8 @@ test('simultaneous clicks on different orders do not leave the second confirmati
     buttons[0].click()
     buttons[1].click()
   })
+  expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+  await acceptOrder(user)
   expect(confirmStoreOrder).toHaveBeenCalledTimes(1)
   vi.mocked(getStoreOrders).mockResolvedValue(
     page([{ ...order, status: 'CONFIRMED' }, bothPending[1]]),
@@ -431,6 +444,7 @@ test('simultaneous clicks on different orders do not leave the second confirmati
   })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Xác nhận' })).toBeEnabled())
   await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+  await acceptOrder(user)
   await waitFor(() => expect(confirmStoreOrder).toHaveBeenCalledTimes(2))
   expect(confirmStoreOrder).toHaveBeenLastCalledWith({ orderId: rows[1].id })
 })

@@ -189,11 +189,11 @@ export function StoreVouchersPage() {
               description={t('vouchers.emptyFilterDescription')}
             />
           ) : (
-            <div className="w-full min-w-0 lg:overflow-hidden lg:rounded-xl lg:border lg:border-border lg:bg-card">
-              {/* Desktop table header — fixed columns + sole flexible Conditions column, zero horizontal scroll */}
+            <div className="w-full min-w-0 xl:overflow-hidden xl:rounded-xl xl:border xl:border-border xl:bg-card">
+              {/* Desktop table header — xl+ fixed columns + sole flexible Conditions column, stacked cards below xl */}
               <div
                 aria-hidden="true"
-                className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase lg:grid lg:grid-cols-[148px_104px_minmax(0,1fr)_96px_132px] lg:items-center lg:gap-x-3"
+                className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-xs font-medium text-muted-foreground xl:grid xl:grid-cols-[128px_124px_minmax(0,1fr)_132px_156px] xl:items-center xl:gap-x-3"
               >
                 <span className="whitespace-nowrap">{t('table.code')}</span>
                 <span className="whitespace-nowrap">{t('table.discount')}</span>
@@ -202,18 +202,21 @@ export function StoreVouchersPage() {
                 <span className="text-right whitespace-nowrap">{t('table.actions')}</span>
               </div>
 
-              <ul className="space-y-3 lg:space-y-0" aria-label={t('vouchers.listLabel')}>
+              <ul
+                className="space-y-3 xl:space-y-0 [&>li:last-child>article]:xl:border-b-0"
+                aria-label={t('vouchers.listLabel')}
+              >
                 {filteredVouchers.map((voucher) => {
                   const isCopied = copiedCode === voucher.code
                   return (
                     <li key={voucher.code}>
                       <article
                         className={cn(
-                          'rounded-xl border border-border bg-card transition-colors hover:bg-surface-subtle/60 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b',
+                          'rounded-xl border border-border bg-card transition-colors hover:bg-surface-subtle/60 xl:rounded-none xl:border-x-0 xl:border-t-0 xl:border-b',
                           !voucher.active && 'opacity-70 hover:opacity-100',
                         )}
                       >
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-4 py-3 lg:min-h-[64px] lg:grid-cols-[148px_104px_minmax(0,1fr)_96px_132px] lg:items-center lg:gap-x-3 lg:gap-y-0 lg:py-2.5">
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-4 py-3 xl:min-h-[64px] xl:grid-cols-[128px_124px_minmax(0,1fr)_132px_156px] xl:items-center xl:gap-x-3 xl:gap-y-0 xl:py-2.5">
                           {/* Col 1: Code + 1-click Copy */}
                           <div className="order-1 flex min-w-0 items-center gap-1.5">
                             <span className="truncate font-mono text-sm font-semibold text-foreground">
@@ -234,8 +237,8 @@ export function StoreVouchersPage() {
                             </button>
                           </div>
 
-                          {/* Col 4 on desktop, top-right on mobile: Status */}
-                          <div className="order-2 flex items-center justify-end lg:order-4 lg:justify-start">
+                          {/* Col 4 on xl+, top-right on mobile/tablet: Status */}
+                          <div className="order-2 flex items-center justify-end xl:order-4 xl:justify-start">
                             <span
                               className={cn(
                                 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
@@ -262,20 +265,23 @@ export function StoreVouchersPage() {
                           </div>
 
                           {/* Col 2: Discount */}
-                          <div className="order-3 min-w-0 text-sm font-semibold whitespace-nowrap text-foreground tabular-nums lg:order-2">
+                          <div className="order-3 min-w-0 truncate text-sm font-semibold whitespace-nowrap text-foreground tabular-nums xl:order-2">
                             {voucher.discountType === 'PERCENT' ? (
                               t('vouchers.discountPercent', { value: voucher.discountValue })
                             ) : (
                               <span>
                                 {t('vouchers.discountFixedPrefix')}{' '}
-                                <ProductPrice value={voucher.discountValue} />
+                                <ProductPrice
+                                  value={voucher.discountValue}
+                                  maximumFractionDigits={0}
+                                />
                               </span>
                             )}
                           </div>
 
                           {/* Col 3: Conditions & expiry (sole flexible column) */}
-                          <div className="order-4 col-span-2 min-w-0 pr-2 lg:order-3 lg:col-span-1 lg:pr-3">
-                            <p className="truncate text-xs text-muted-foreground tabular-nums">
+                          <div className="order-4 col-span-2 min-w-0 pr-2 xl:order-3 xl:col-span-1 xl:pr-3">
+                            <p className="text-xs leading-5 break-words text-muted-foreground tabular-nums">
                               {t('vouchers.remaining', { count: voucher.remainingQuantity })} ·{' '}
                               {t('vouchers.expiresAt', {
                                 date: new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -286,17 +292,26 @@ export function StoreVouchersPage() {
                             </p>
                             {(voucher.minimumOrderValue != null ||
                               voucher.maximumDiscount != null) && (
-                              <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+                              <p className="mt-0.5 text-xs leading-5 break-words text-muted-foreground tabular-nums">
                                 {voucher.minimumOrderValue != null && (
                                   <span>
                                     {t('vouchers.minOrderLabel')}:{' '}
-                                    <ProductPrice value={voucher.minimumOrderValue} />{' '}
+                                    <ProductPrice
+                                      value={voucher.minimumOrderValue}
+                                      maximumFractionDigits={0}
+                                    />
                                   </span>
                                 )}
+                                {voucher.minimumOrderValue != null &&
+                                  voucher.maximumDiscount != null &&
+                                  ' · '}
                                 {voucher.maximumDiscount != null && (
                                   <span>
                                     {t('vouchers.maxDiscountLabel')}:{' '}
-                                    <ProductPrice value={voucher.maximumDiscount} />
+                                    <ProductPrice
+                                      value={voucher.maximumDiscount}
+                                      maximumFractionDigits={0}
+                                    />
                                   </span>
                                 )}
                               </p>
@@ -304,12 +319,12 @@ export function StoreVouchersPage() {
                           </div>
 
                           {/* Col 5: Actions */}
-                          <div className="order-5 col-span-2 flex items-center justify-end gap-1.5 border-t border-border/60 pt-2 lg:col-span-1 lg:border-t-0 lg:pt-0">
+                          <div className="order-5 col-span-2 flex items-center justify-end gap-1.5 border-t border-border/60 pt-2 xl:col-span-1 xl:border-t-0 xl:pt-0">
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-8 px-2.5 text-xs"
+                              className="h-8 shrink-0 px-2.5 text-xs whitespace-nowrap"
                               onClick={() => setFormMode({ kind: 'edit', voucher })}
                             >
                               {t('vouchers.editAction')}
@@ -319,7 +334,7 @@ export function StoreVouchersPage() {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2.5 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                className="h-8 shrink-0 px-2.5 text-xs whitespace-nowrap text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                 disabled={
                                   deactivateMutation.isPending &&
                                   deactivateMutation.variables?.code === voucher.code
