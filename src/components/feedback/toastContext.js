@@ -8,6 +8,7 @@ import { createContext, useContext } from 'react'
 const noopContext = {
   /** @type {(message: string, tone?: ToastTone) => void} */
   pushToast: () => {},
+  undoable: () => {},
 }
 
 export const ToastContext = createContext(noopContext)

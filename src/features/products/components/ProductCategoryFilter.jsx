@@ -194,7 +194,7 @@ export function ProductCategoryFilter({
             </div>
           )}
 
-          <div className="max-h-72 space-y-0.5 overflow-y-auto pr-1">
+          <div className="max-h-44 scroll-pb-2 space-y-0.5 overflow-y-auto pr-1 pb-2">
             {filteredTree.length === 0 ? (
               <p className="py-2 text-xs text-muted-foreground">
                 {t('products.filters.categoryNoMatch')}

@@ -75,7 +75,11 @@ export function MakeOfferButton({ product, className }) {
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
             <CheckCircle2 aria-hidden="true" className="size-4" />
             {t('offers.productBanner.acceptedLabel')}{' '}
-            <ProductPrice value={activeOffer.price} className="font-bold text-success" />
+            <ProductPrice
+              value={activeOffer.price}
+              maximumFractionDigits={0}
+              className="font-bold text-success"
+            />
           </span>
           <OfferCountdown
             targetIso={activeOffer.acceptedExpiresAt}
@@ -91,7 +95,8 @@ export function MakeOfferButton({ product, className }) {
         >
           <Zap aria-hidden="true" className="size-4" />
           <span>
-            {t('offers.actions.orderNowAtOffer')} · <ProductPrice value={activeOffer.price} />
+            {t('offers.actions.orderNowAtOffer')} ·{' '}
+            <ProductPrice value={activeOffer.price} maximumFractionDigits={0} />
           </span>
         </Button>
       </div>

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  Flag,
   Heart,
   LogOut,
   MapPin,
@@ -30,12 +31,12 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 
 import { ProductPrice } from '@/components/common/ProductPrice'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/hooks/useLogout'
 import { useSession } from '@/features/auth/hooks/useSession'
-import { normalizeFileUrl } from '@/services/files/fileUrl'
 import { cartQueryKey } from '@/features/cart/hooks/useCart'
 import { chatKeys } from '@/features/chat/hooks/useChat'
 import { notificationKeys } from '@/features/notifications/hooks/useNotifications'
@@ -138,6 +139,7 @@ function ShortcutTile({ to, label, description, icon: Icon, badge, priceBadge, f
       {priceBadge != null && (
         <ProductPrice
           value={priceBadge}
+          maximumFractionDigits={0}
           className="shrink-0 text-xs font-semibold text-foreground tabular-nums"
         />
       )}
@@ -230,7 +232,6 @@ export function ProfilePage() {
   const canEdit = profile?.permissions?.includes('PROFILE_MANAGE')
   const storeContext = getStoreContext(profile)
   const hasStore = storeContext.kind === 'owner' || storeContext.kind === 'staff'
-  const initial = profile?.fullName?.trim().charAt(0).toUpperCase() || 'M'
   const memberSince = formatMemberSince(profile?.createdAt, i18n.resolvedLanguage)
   const isVerified = profile?.status === 'ACTIVE'
   const trustPoints = typeof profile?.trustPoints === 'number' ? profile.trustPoints : null
@@ -296,8 +297,8 @@ export function ProfilePage() {
         ]
       : []),
     {
-      to: '/my-products',
-      label: t('products.mine.title'),
+      to: hasStore ? '/store/products' : '/my-products',
+      label: hasStore ? t('stores.productsTitle') : t('products.mine.title'),
       description: t('profile.shortcuts.myProductsDesc'),
       icon: Tag,
     },
@@ -327,6 +328,12 @@ export function ProfilePage() {
 
   const accountLinks = [
     {
+      to: '/product-reports',
+      label: t('productReports.mine'),
+      description: t('productReports.mineDescription'),
+      icon: Flag,
+    },
+    {
       to: '/chat',
       label: t('chat.title'),
       description: t('profile.shortcuts.chatDesc'),
@@ -348,20 +355,7 @@ export function ProfilePage() {
     },
   ]
 
-  const avatarVisual = profile?.avatarUrl ? (
-    <img
-      src={normalizeFileUrl(profile.avatarUrl)}
-      alt={profile.fullName}
-      className="size-16 rounded-full border border-border object-cover"
-    />
-  ) : (
-    <span
-      aria-hidden="true"
-      className="inline-flex size-16 items-center justify-center rounded-full bg-primary font-sans text-xl font-semibold text-primary-foreground"
-    >
-      {initial}
-    </span>
-  )
+  const avatarVisual = <UserAvatar src={profile?.avatarUrl} name={profile?.fullName} size="xl" />
 
   return (
     <section className="profile-overview" aria-labelledby="profile-title">
@@ -479,7 +473,7 @@ export function ProfilePage() {
               {trustTier && (
                 <div className="kn-table-card grid gap-3 p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    <p className="text-xs font-semibold text-muted-foreground">
                       {t('profile.trustPoints')}
                     </p>
                     <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-foreground">
@@ -555,7 +549,7 @@ export function ProfilePage() {
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      className="h-full rounded-full bg-primary transition-[width] duration-300"
                       style={{ width: `${completionPercent}%` }}
                     />
                   </div>
@@ -586,7 +580,7 @@ export function ProfilePage() {
           <section className="grid gap-2.5" aria-labelledby="profile-group-buying">
             <h2
               id="profile-group-buying"
-              className="px-1 font-sans text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+              className="px-1 font-sans text-xs font-semibold text-muted-foreground"
             >
               {t('profile.groups.buying')}
             </h2>
@@ -596,7 +590,7 @@ export function ProfilePage() {
           <section className="grid gap-2.5" aria-labelledby="profile-group-selling">
             <h2
               id="profile-group-selling"
-              className="px-1 font-sans text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+              className="px-1 font-sans text-xs font-semibold text-muted-foreground"
             >
               {t('profile.groups.selling')}
             </h2>
@@ -634,7 +628,7 @@ export function ProfilePage() {
           <section className="grid gap-2.5" aria-labelledby="profile-group-finance">
             <h2
               id="profile-group-finance"
-              className="px-1 font-sans text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+              className="px-1 font-sans text-xs font-semibold text-muted-foreground"
             >
               {t('profile.groups.finance')}
             </h2>
@@ -644,7 +638,7 @@ export function ProfilePage() {
           <section className="grid gap-2.5" aria-labelledby="profile-group-account">
             <h2
               id="profile-group-account"
-              className="px-1 font-sans text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+              className="px-1 font-sans text-xs font-semibold text-muted-foreground"
             >
               {t('profile.groups.account')}
             </h2>

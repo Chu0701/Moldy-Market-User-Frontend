@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter } from 'react-router'
@@ -96,7 +97,9 @@ function open(path) {
   router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>,
   )
   return userEvent.setup()

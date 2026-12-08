@@ -24,13 +24,17 @@ export function SellerAppraisalRequestPage() {
   const { requestId } = useParams()
   const { profileQuery } = useSession()
   const userId = profileQuery.data?.id
+  const [applicationPage, setApplicationPage] = useState(1)
+  const [invitationPage, setInvitationPage] = useState(1)
   const request = useOwnedAppraisalRequest(userId, requestId)
-  const applications = useRequestApplications(userId, requestId, applicationPage)
-  const invitations = useRequestInvitations(userId, requestId, invitationPage)
+  const usesApplications = request.isSuccess && !request.data?.listing?.pendingAppraisal
+  const legacyRequestId = usesApplications ? requestId : undefined
+  const applications = useRequestApplications(userId, legacyRequestId, applicationPage)
+  const invitations = useRequestInvitations(userId, legacyRequestId, invitationPage)
   const experts = useQuery({
     queryKey: ['sellerAppraisals', userId, 'activeAppraisers', 1],
     queryFn: ({ signal }) => getActiveAppraisers({ page: 1, size: 100, signal }),
-    enabled: Boolean(userId),
+    enabled: Boolean(userId && usesApplications),
     retry: false,
   })
   const select = useSelectRequestAppraiser(userId)
@@ -38,8 +42,6 @@ export function SellerAppraisalRequestPage() {
   const cancelInvite = useCancelSellerInvitation(userId)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [applicationPage, setApplicationPage] = useState(1)
-  const [invitationPage, setInvitationPage] = useState(1)
 
   async function selectApplication(applicationId) {
     setError('')
@@ -112,6 +114,18 @@ export function SellerAppraisalRequestPage() {
       />
     )
   const item = request.data
+  if (item.listing?.pendingAppraisal) {
+    return (
+      <main className="space-y-4">
+        <h1>{item.listing.title}</h1>
+        <AppraiserStatusBadge domain="request" status={item.status} />
+        <p className="text-sm text-muted-foreground">{t('sellerAppraisals.directRequestHint')}</p>
+        <Button asChild variant="outline">
+          <Link to="/appraisals?tab=assignments">{t('sellerAppraisals.reportsTab')}</Link>
+        </Button>
+      </main>
+    )
+  }
 
   return (
     <main className="space-y-6">
@@ -125,7 +139,7 @@ export function SellerAppraisalRequestPage() {
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-destructive">
+        <p role="alert" className="appraisal-notice appraisal-notice-error">
           {error}
         </p>
       )}

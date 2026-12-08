@@ -65,9 +65,16 @@ export function MobileBuyBar({ price, product, targetId = 'product-purchase-box'
             <div className="flex items-baseline gap-2">
               <ProductPrice
                 value={displayPrice}
+                maximumFractionDigits={0}
                 className="block truncate text-lg font-bold text-foreground"
               />
-              {acceptedOffer && <ProductPrice value={price} className="offer-price-original" />}
+              {acceptedOffer && (
+                <ProductPrice
+                  value={price}
+                  maximumFractionDigits={0}
+                  className="offer-price-original"
+                />
+              )}
             </div>
           </div>
 

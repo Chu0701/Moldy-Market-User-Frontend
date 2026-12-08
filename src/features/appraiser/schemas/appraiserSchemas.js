@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { parseVndInput } from '@/features/appraiser/utils/appraisalLifecycle'
+
 export const appraiserProfileSchema = z.object({
   bio: z
     .string()
@@ -43,7 +45,13 @@ export const appraisalReportSchema = z.object({
     .trim()
     .min(20, 'appraiser.validation.conditionMin')
     .max(5000, 'appraiser.validation.conditionMax'),
-  assessedValue: z.coerce.number().min(0.01, 'appraiser.validation.assessedValue'),
+  assessedValue: z.preprocess(
+    (raw) => (typeof raw === 'string' ? parseVndInput(raw) : Number(raw)),
+    z
+      .number({ message: 'appraiser.validation.assessedValue' })
+      .min(1000, 'appraiser.validation.assessedValueMin')
+      .max(1_000_000_000, 'appraiser.validation.assessedValueMax'),
+  ),
   imageUrls: z.string().optional().default(''),
   documentUrls: z.string().optional().default(''),
 })

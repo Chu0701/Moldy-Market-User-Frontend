@@ -80,6 +80,12 @@ export async function selectAppraiserForRequest({ requestId, applicationId }) {
   )
 }
 
+export async function claimAppraisalRequest(requestId) {
+  return unwrap(
+    await apiClient.post(`/api/v1/appraisal-assignments/claim/${encodeURIComponent(requestId)}`),
+  )
+}
+
 /** @param {{ page?: number, size?: number, signal?: AbortSignal }} [options] */
 export async function getSellerAppraisalAssignments({ page = 1, size = 20, signal } = {}) {
   const response = await apiClient.get('/api/v1/appraisal-assignments/seller/my-assignments', {

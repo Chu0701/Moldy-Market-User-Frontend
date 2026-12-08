@@ -6,6 +6,7 @@ const pricePattern = /^[0-9]+(?:[.,][0-9]{1,2})?$/
 
 export const createProductSchema = z.object({
   categoryId: z.uuid('products.create.categoryRequired'),
+  catalogVariantKey: z.string().optional(),
   title: z
     .string()
     .trim()
@@ -27,4 +28,5 @@ export const createProductSchema = z.object({
     ),
   condition: z.enum(productConditions, 'products.create.conditionRequired'),
   allowOffer: z.boolean().optional().default(true),
+  requestAppraisal: z.boolean().optional(),
 })

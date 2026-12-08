@@ -69,7 +69,9 @@ export function AddStoreStaffForm({ userId }) {
       noValidate
       onSubmit={handleSubmit(onSubmit)}
     >
-      <h2 id="add-store-staff-title">{t('stores.staff.add.title')}</h2>
+      <h2 id="add-store-staff-title" className="text-lg font-semibold tracking-tight">
+        {t('stores.staff.add.title')}
+      </h2>
 
       <div className="open-store-field">
         <label htmlFor="store-staff-email">{t('stores.staff.add.email')}</label>
@@ -97,7 +99,11 @@ export function AddStoreStaffForm({ userId }) {
 
       {isSuccess && !isDirty && <p role="status">{t('stores.staff.add.success')}</p>}
 
-      <Button type="submit" disabled={isSubmitting || isForbidden}>
+      <Button
+        type="submit"
+        className="min-h-10 justify-self-start px-4"
+        disabled={isSubmitting || isForbidden}
+      >
         {t(isSubmitting ? 'stores.staff.add.submitting' : 'stores.staff.add.title')}
       </Button>
     </form>

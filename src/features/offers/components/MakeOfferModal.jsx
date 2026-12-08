@@ -167,7 +167,11 @@ export function MakeOfferModal({ product, onClose }) {
               <p className="truncate text-sm font-medium text-foreground">{product.title}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {t('offers.modal.listedPrice')}:{' '}
-                <ProductPrice value={originalPrice} className="font-medium text-muted-foreground" />
+                <ProductPrice
+                  value={originalPrice}
+                  maximumFractionDigits={0}
+                  className="font-medium text-muted-foreground"
+                />
               </p>
             </div>
           </div>
@@ -202,8 +206,9 @@ export function MakeOfferModal({ product, onClose }) {
               </p>
             ) : (
               <p id="offer-price-hint" className="offer-field-hint">
-                {t('offers.modal.rangeHintPrefix')} <ProductPrice value={minPrice} /> –{' '}
-                <ProductPrice value={maxPrice} />
+                {t('offers.modal.rangeHintPrefix')}{' '}
+                <ProductPrice value={minPrice} maximumFractionDigits={0} /> –{' '}
+                <ProductPrice value={maxPrice} maximumFractionDigits={0} />
                 {discountPercent > 0 && (
                   <span className="offer-discount-pill ml-2">−{discountPercent}%</span>
                 )}

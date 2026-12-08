@@ -7,6 +7,14 @@
 @import '@fontsource/be-vietnam-pro/700.css';
 @import '@fontsource-variable/playfair-display';
 
+/* Keep feature styles under this entry so Tailwind declares the layer order first. */
+@import './components/confirmation/confirmation.css';
+@import './features/auth/authForms.css';
+@import './features/products/productSearch.css';
+@import './features/products/productReports.css';
+@import './features/system/about.css';
+@import './features/appraiser/appraisal.css';
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -429,7 +437,7 @@
   }
 
   .product-gallery-main {
-    @apply relative overflow-hidden rounded-lg border border-border bg-surface-subtle;
+    @apply relative overflow-hidden rounded-xl border border-border bg-surface-subtle;
   }
 
   .product-gallery-thumbnails {
@@ -467,190 +475,10 @@
   .pagination-controls > span {
     @apply px-2 text-[13px] font-medium text-foreground tabular-nums;
   }
-
-  .product-list-page > h1 {
-    @apply mb-5 scroll-mt-24 text-2xl font-semibold tracking-tight sm:text-3xl;
-  }
-
-  .product-discovery-layout {
-    @apply grid min-w-0 items-start gap-6 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-8;
-  }
-
-  .product-discovery-sidebar {
-    @apply min-w-0 lg:sticky lg:top-20;
-  }
-
-  .product-discovery-content {
-    @apply min-w-0;
-  }
-
-  .product-discovery-sidebar form:has(#product-search) {
-    @apply mb-0 grid-cols-1 gap-4 p-4 lg:grid-cols-1 lg:p-5;
-  }
-
-  .product-discovery-sidebar form:has(#product-search) > div:first-child {
-    @apply md:col-span-1;
-  }
-
-  .product-discovery-sidebar form:has(#product-search) > button {
-    @apply w-full;
-  }
-
-  .product-discovery-sidebar .product-filter-price {
-    @apply grid-cols-2 gap-2;
-  }
-
-  .product-discovery-content .product-search-results > div {
-    @apply gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4;
-  }
-
-  .product-search-results[data-stale='true'] {
-    @apply opacity-50 transition-opacity;
-  }
-
-  .product-search-empty {
-    @apply rounded-lg border border-border bg-surface-subtle px-4 py-12 text-center;
-  }
-
-  .product-search-empty :is(h2, h3) {
-    @apply text-2xl font-semibold;
-  }
-
-  .product-search-empty p {
-    @apply mx-auto mt-3 mb-6 max-w-xl text-sm leading-6 text-muted-foreground;
-  }
-
-  .product-search-empty a {
-    @apply min-h-11;
-  }
-
-  form:has(#product-search) {
-    @apply mb-6 grid gap-4 rounded-lg border border-border bg-surface-subtle p-4 text-card-foreground md:grid-cols-4 lg:p-5;
-  }
-
-  form:has(#product-search) > div {
-    @apply min-w-0;
-  }
-
-  form:has(#product-search) > div:first-child {
-    @apply md:col-span-2;
-  }
-
-  form:has(#product-search) label {
-    @apply mb-1.5 block text-xs font-semibold tracking-wide text-muted-foreground uppercase;
-  }
-
-  form:has(#product-search) :is(input[type='search'], select) {
-    @apply min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring;
-  }
-
-  form:has(#product-search) > .product-filter-group {
-    @apply col-span-full min-w-0 border-t border-border pt-3;
-  }
-
-  .product-filter-group > legend {
-    @apply pr-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase;
-  }
-
-  .product-filter-options {
-    @apply mt-2 flex flex-wrap gap-2;
-  }
-
-  form:has(#product-search) .product-filter-options > label {
-    @apply mb-0 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3.5 text-sm font-medium tracking-normal text-foreground normal-case transition-colors hover:border-foreground/40 has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground;
-  }
-
-  .product-filter-categories {
-    @apply max-h-44 overflow-y-auto;
-  }
-
-  .product-filter-error {
-    @apply mt-2 text-sm text-destructive;
-  }
-
-  .product-filter-options input {
-    @apply size-3.5 accent-primary focus-visible:ring-2 focus-visible:ring-ring;
-  }
-
-  .product-filter-price {
-    @apply mt-2 grid grid-cols-2 gap-2;
-  }
-
-  form:has(#product-search) .product-filter-price input[type='number'] {
-    @apply min-h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring;
-  }
-
-  form:has(#product-search) > button {
-    @apply min-h-11 self-end;
-  }
 }
 
 .product-gallery-main img {
   object-fit: contain;
-}
-
-@layer components {
-  .login-page {
-    @apply mx-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8;
-  }
-
-  .login-page > h1 {
-    @apply mb-6 text-2xl leading-snug font-semibold sm:text-3xl;
-  }
-
-  .login-form {
-    @apply grid gap-4;
-  }
-
-  .login-field {
-    @apply grid gap-1.5;
-  }
-
-  .login-field > label {
-    @apply text-[13px] font-medium text-foreground;
-  }
-
-  .login-field input {
-    @apply min-h-11 w-full rounded-lg border border-input bg-background px-3.5 text-base text-foreground shadow-2xs transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/35 focus-visible:border-foreground/75 sm:text-sm;
-  }
-
-  .login-field input:focus-visible {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent);
-  }
-
-  .login-field input[aria-invalid='true'] {
-    @apply border-destructive;
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 14%, transparent);
-  }
-
-  .login-field > p,
-  .login-form-error {
-    @apply text-xs font-medium text-destructive;
-  }
-
-  .login-form > button {
-    @apply min-h-11 w-full rounded-lg;
-  }
-
-  .login-register-link {
-    @apply inline-flex min-h-10 items-center rounded-md text-sm font-medium text-muted-foreground underline underline-offset-4 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring;
-  }
-
-  .auth-card-footer {
-    @apply mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4;
-  }
-
-  .password-input-wrap {
-    @apply relative;
-  }
-
-  .password-input-wrap > input {
-    @apply pr-11;
-  }
-
-  .password-toggle-btn {
-    @apply absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring;
-  }
 }
 
 @layer components {
@@ -741,22 +569,26 @@
   }
 
   .profile-edit-field {
-    @apply grid gap-1.5;
+    @apply grid content-start gap-1.5;
   }
 
-  .profile-edit-field > label {
+  .profile-edit-field > :is(label, .profile-edit-field-label) {
     @apply text-[13px] font-medium text-foreground;
   }
 
-  .profile-edit-field input {
-    @apply min-h-11 w-full rounded-lg border border-input bg-background px-3.5 text-base text-foreground shadow-2xs transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/35 focus-visible:border-foreground/75 sm:text-sm;
+  .profile-edit-field :is(input, textarea) {
+    @apply min-h-11 w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-base text-foreground shadow-2xs transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/35 focus-visible:border-foreground/75 sm:text-sm;
   }
 
-  .profile-edit-field input:focus-visible {
+  .profile-edit-field textarea {
+    @apply min-h-24 resize-y;
+  }
+
+  .profile-edit-field :is(input, textarea):focus-visible {
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent);
   }
 
-  .profile-edit-field input[aria-invalid='true'] {
+  .profile-edit-field :is(input, textarea)[aria-invalid='true'] {
     @apply border-destructive;
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 14%, transparent);
   }
@@ -774,21 +606,24 @@
   }
 
   .open-store-page {
-    @apply mx-auto grid w-full max-w-5xl gap-6;
+    @apply mx-auto grid w-full min-w-0 max-w-5xl gap-6;
   }
 
-  .open-store-form,
-  .product-create-form {
+  .open-store-form {
     @apply grid w-full max-w-2xl gap-5 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8;
+  }
+
+  .product-create-form {
+    @apply grid w-full max-w-3xl gap-5 rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8;
   }
 
   .open-store-field,
   .product-create-field {
-    @apply grid gap-1.5;
+    @apply grid content-start gap-1.5;
   }
 
   .open-store-field > label,
-  .product-create-field > label {
+  .product-create-field > :is(label, .product-create-field-label) {
     @apply text-[13px] font-medium text-foreground;
   }
 
@@ -820,7 +655,7 @@
 
   .open-store-form > button,
   .product-create-form > button {
-    @apply min-h-11 justify-self-start rounded-lg;
+    @apply min-h-11 justify-self-start rounded-lg px-6;
   }
 }
 
@@ -962,11 +797,11 @@
   }
 
   .chat-layout {
-    @apply grid h-[calc(100dvh-13.5rem)] min-h-[28rem] max-h-[52rem] overflow-hidden rounded-2xl border border-border bg-card shadow-xs lg:grid-cols-[20rem_minmax(0,1fr)];
+    @apply grid h-[calc(100dvh-13.5rem)] min-h-[28rem] max-h-[52rem] overflow-hidden rounded-2xl border border-border bg-card shadow-xs md:grid-cols-[17.5rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)];
   }
 
   .chat-sidebar {
-    @apply flex min-h-0 flex-col border-border bg-surface-subtle/50 lg:border-r;
+    @apply flex min-h-0 flex-col border-border bg-surface-subtle/50 md:border-r;
   }
 
   .chat-sidebar-header {
@@ -1042,7 +877,7 @@
   }
 
   .chat-compose-bar {
-    @apply flex items-end gap-2 rounded-2xl border border-input bg-surface-subtle p-1.5 pl-3.5 transition-[border-color,background-color,box-shadow] duration-150 focus-within:border-foreground/60 focus-within:bg-background;
+    @apply flex items-end gap-2 rounded-2xl border border-input bg-surface-subtle p-1.5 pl-2 transition-[border-color,background-color,box-shadow] duration-150 focus-within:border-foreground/60 focus-within:bg-background;
   }
 
   .chat-compose-bar:focus-within {
@@ -1050,7 +885,7 @@
   }
 
   .chat-compose-bar > textarea {
-    @apply max-h-30 min-h-9 flex-1 resize-none overflow-y-auto bg-transparent py-2 text-base leading-5 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed sm:text-sm;
+    @apply max-h-30 min-h-9 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2 text-base leading-5 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed sm:text-sm;
   }
 }
 
@@ -1317,7 +1152,7 @@
   }
 
   .chat-offer-card {
-    @apply grid w-full min-w-0 max-w-xs grid-cols-1 gap-2.5 overflow-hidden rounded-2xl border border-border bg-card p-3.5 shadow-xs sm:max-w-sm;
+    @apply grid w-72 max-w-full min-w-0 grid-cols-1 gap-2.5 overflow-hidden rounded-2xl border border-border bg-card p-3.5 shadow-xs sm:w-80;
     animation: popover-drop 180ms var(--ease-out) both;
   }
 
@@ -1343,7 +1178,7 @@
 
   /* 3-tier Product Purchase Box */
   .purchase-box {
-    @apply space-y-3.5 rounded-2xl border border-border bg-surface-subtle p-4 shadow-2xs sm:p-5;
+    @apply space-y-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5;
   }
 
   .purchase-price-header {
@@ -1516,7 +1351,7 @@
   }
 
   .appraiser-sidebar-nav {
-    @apply flex min-w-0 gap-1 overflow-x-auto pb-0.5 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0;
+    @apply flex min-w-0 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden;
   }
 
   .appraiser-nav-item {

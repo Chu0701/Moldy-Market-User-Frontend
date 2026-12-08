@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useConfirm } from '@/components/confirmation/confirmContext'
+import { getStoreOrderConfirmErrorKey } from '@/features/orders/storeOrdersState'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 
@@ -19,7 +20,7 @@ export function ConfirmStoreOrderButton({
   size = 'sm',
 }) {
   const { t } = useTranslation()
-  const locked = useRef(false)
+  const { confirm } = useConfirm()
   if (
     !canConfirm ||
     order.status !== 'PENDING_CONFIRMED' ||
@@ -28,18 +29,18 @@ export function ConfirmStoreOrderButton({
   )
     return null
   const sameOrder = mutation.variables?.orderId === order.id
-  async function confirm(event) {
+  function requestConfirm(event) {
     event?.stopPropagation?.()
-    if (locked.current || disabled || mutation.isPending) return
-    if (!window.confirm(t('storeOrders.confirmPrompt', { code: order.orderCode }))) return
-    locked.current = true
-    try {
-      const result = await mutation.confirmOrder(order.id)
-      if (!result) locked.current = false
-    } catch {
-      // The page translates the mutation error; canonical list data is refetched.
-      locked.current = false
-    }
+    if (disabled || mutation.isPending) return
+    void confirm({
+      title: t('confirmation.confirmStoreOrder.title'),
+      description: t('confirmation.confirmStoreOrder.description'),
+      targetLabel: order.orderCode,
+      confirmText: t('confirmation.confirmStoreOrder.action'),
+      onConfirm: () => mutation.confirmOrder(order.id),
+      getErrorMessage: (error) => t(getStoreOrderConfirmErrorKey(error)),
+      canRetry: (error) => getStoreOrderConfirmErrorKey(error) === 'storeOrders.confirmError',
+    })
   }
   return (
     <Button
@@ -51,7 +52,7 @@ export function ConfirmStoreOrderButton({
           : 'min-h-10 shrink-0 whitespace-nowrap'
       }
       disabled={disabled || mutation.isPending || (sameOrder && mutation.isSuccess)}
-      onClick={(event) => void confirm(event)}
+      onClick={requestConfirm}
     >
       {t(sameOrder && mutation.isPending ? 'storeOrders.confirming' : 'storeOrders.confirm')}
     </Button>

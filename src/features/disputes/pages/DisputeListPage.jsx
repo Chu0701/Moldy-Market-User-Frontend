@@ -176,26 +176,22 @@ export function DisputeListPage() {
       </header>
 
       {disputes.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
-          <div className="flex flex-col items-center text-center">
-            <span className="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <FileText aria-hidden="true" className="size-5" />
-            </span>
-            <EmptyState
-              title={t('disputes.emptyTitle')}
-              description={t('disputes.emptyDescription')}
-            />
-            <Button asChild variant="outline" className="mt-4">
+        <EmptyState
+          icon={FileText}
+          title={t('disputes.emptyTitle')}
+          description={t('disputes.emptyDescription')}
+          action={
+            <Button asChild variant="outline">
               <Link to="/orders">{t('disputes.viewOrders')}</Link>
             </Button>
-          </div>
-        </div>
+          }
+        />
       ) : (
         <>
           <div
             role="tablist"
             aria-label={t('disputes.filters.label')}
-            className="flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {FILTER_TABS.map((tab) => {
               const active = activeTab === tab.key
@@ -325,6 +321,7 @@ export function DisputeListPage() {
                               {t('disputes.outcomeApprovedPrefix')}{' '}
                               <ProductPrice
                                 value={dispute.totalAmount}
+                                maximumFractionDigits={0}
                                 className="font-semibold tabular-nums"
                               />{' '}
                               {t('disputes.outcomeApprovedSuffix')}
@@ -349,6 +346,7 @@ export function DisputeListPage() {
                         {dispute.totalAmount != null && (
                           <ProductPrice
                             value={dispute.totalAmount}
+                            maximumFractionDigits={0}
                             className="text-sm font-semibold text-foreground tabular-nums"
                           />
                         )}

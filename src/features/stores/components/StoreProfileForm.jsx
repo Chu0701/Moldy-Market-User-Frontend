@@ -103,10 +103,10 @@ export function StoreProfileForm({ userId, store, onSaved }) {
       )}
 
       <div className="profile-edit-actions">
-        <Button type="submit" disabled={!canSubmit}>
+        <Button type="submit" className="min-h-10 px-4" disabled={!canSubmit}>
           {t(isSubmitting ? 'stores.profile.saving' : 'actions.save')}
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="min-h-10 px-4">
           <Link to="/store">{t('actions.cancel')}</Link>
         </Button>
       </div>

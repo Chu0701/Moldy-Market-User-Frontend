@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 
 import { ProductPrice } from '@/components/common/ProductPrice'
 
 import { CopyProductLinkButton } from './CopyProductLinkButton'
 import { ProductAttributes } from './ProductAttributes'
 import { SellerCard } from './SellerCard'
+import { VerifiedAppraiserBadge } from './VerifiedAppraiserBadge'
 
 const conditionKeys = {
   NEW: 'products.conditions.new',
@@ -27,6 +29,7 @@ const statusKeys = {
  *  price: number,
  *  condition: string,
  *  status: string,
+ *  verifiedAppraiserId?: string | null,
  *  description?: string|null,
  *  attributes?: Record<string, unknown> | null,
  *  storeId?: string | null,
@@ -40,6 +43,7 @@ export function ProductInfo({
   price,
   condition,
   status,
+  verifiedAppraiserId,
   description,
   attributes,
   storeId,
@@ -58,11 +62,24 @@ export function ProductInfo({
           <CopyProductLinkButton />
         </div>
 
-        {!hideInlinePrice && <ProductPrice value={price} className="product-detail-price" />}
+        {!hideInlinePrice && (
+          <ProductPrice value={price} maximumFractionDigits={0} className="product-detail-price" />
+        )}
 
         <div className="product-info-badges">
           <span>{t(conditionKeys[condition] ?? 'products.conditions.unknown')}</span>
           <span data-status={status}>{t(statusKeys[status] ?? 'products.statuses.unknown')}</span>
+          {verifiedAppraiserId && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <VerifiedAppraiserBadge />
+              <Link
+                to={`/appraisers/${encodeURIComponent(verifiedAppraiserId)}`}
+                className="inline-flex min-h-8 items-center rounded-sm text-xs font-medium text-info underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t('products.detail.viewAppraiserProfile')}
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 

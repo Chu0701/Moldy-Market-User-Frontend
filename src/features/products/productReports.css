@@ -1,0 +1,29 @@
+@layer components {
+  .product-report-form:not([hidden]),
+  .product-report-field,
+  .product-reports-list {
+    @apply grid gap-3;
+  }
+
+  .product-report-form,
+  .product-reports-list > li {
+    @apply rounded-lg border border-border bg-card p-4 text-sm;
+  }
+
+  .product-report-field :is(select, textarea) {
+    @apply min-h-10 w-full rounded-md border border-input bg-background p-2 text-foreground focus-visible:outline-2 focus-visible:outline-ring;
+  }
+
+  .product-report-result,
+  .product-reports-list p {
+    @apply mt-1 text-sm text-muted-foreground;
+  }
+
+  .product-reports-page {
+    @apply mx-auto grid max-w-3xl gap-4 p-4 sm:p-6;
+  }
+
+  .product-reports-pagination {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+}

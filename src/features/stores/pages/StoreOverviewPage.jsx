@@ -65,7 +65,8 @@ function OwnerStoreOverview({ profile }) {
       getStoreOrders({
         storeId,
         page: 1,
-        status: 'PENDING_CONFIRMATION',
+        status: 'PENDING_CONFIRMED',
+        oldestFirst: true,
         signal,
       }),
     enabled: Boolean(userId && storeId && !isBlocked),
@@ -138,7 +139,7 @@ function OwnerStoreOverview({ profile }) {
 
   return (
     <section className="store-public-page space-y-6" aria-labelledby="my-store-title">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+      <div className="flex flex-col gap-3.5 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1
@@ -159,7 +160,7 @@ function OwnerStoreOverview({ profile }) {
                 className={cn('size-1.5 rounded-full', isBlocked ? 'bg-destructive' : 'bg-success')}
                 aria-hidden="true"
               />
-              {store.status ?? 'ACTIVE'}
+              {isBlocked ? t('appraiser.status.appraiser.SUSPENDED') : t('vouchers.status.active')}
             </span>
           </div>
 
@@ -214,6 +215,7 @@ function OwnerStoreOverview({ profile }) {
             ) : overview ? (
               <ProductPrice
                 value={overview.totalRevenue ?? 0}
+                maximumFractionDigits={0}
                 className="block text-xl font-semibold tracking-tight text-foreground tabular-nums"
               />
             ) : (
@@ -322,7 +324,7 @@ function OwnerStoreOverview({ profile }) {
               )}
             </div>
             <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
-              <Link to="/store/orders?status=PENDING_CONFIRMATION">
+              <Link to="/store/orders?status=PENDING_CONFIRMED">
                 <span>{t('stores.dashboard.manageOrders')}</span>
                 <ArrowUpRight aria-hidden="true" className="size-3.5" />
               </Link>
@@ -333,6 +335,15 @@ function OwnerStoreOverview({ profile }) {
             <div className="space-y-3 p-4" aria-hidden="true">
               <div className="skeleton-shimmer h-12 w-full rounded-lg" />
               <div className="skeleton-shimmer h-12 w-full rounded-lg" />
+            </div>
+          ) : pendingOrdersQuery.isError ? (
+            <div className="p-4">
+              <ErrorState
+                title={t('stores.dashboard.pendingOrdersErrorTitle')}
+                description={t('feedback.checkBack')}
+                onRetry={() => void pendingOrdersQuery.refetch()}
+                isRetrying={pendingOrdersQuery.isFetching}
+              />
             </div>
           ) : pendingOrders.length === 0 ? (
             <div className="px-5 py-6 text-center text-sm text-muted-foreground">
@@ -354,6 +365,8 @@ function OwnerStoreOverview({ profile }) {
                     </div>
                     <p className="truncate text-xs text-muted-foreground">
                       {order.items?.[0]?.productName || t('storeOrders.title')}
+                      {order.items?.length > 1 ? ` (+${order.items.length - 1})` : ''}
+                      {order.receiverName ? ` · ${order.receiverName}` : ''}
                       {order.createdAt && (
                         <>
                           {' · '}
@@ -366,11 +379,12 @@ function OwnerStoreOverview({ profile }) {
                     {order.totalAmount != null && (
                       <ProductPrice
                         value={order.totalAmount}
+                        maximumFractionDigits={0}
                         className="text-sm font-semibold text-foreground tabular-nums"
                       />
                     )}
                     <Button asChild variant="outline" size="sm">
-                      <Link to="/store/orders?status=PENDING_CONFIRMATION">
+                      <Link to="/store/orders?status=PENDING_CONFIRMED">
                         {t('stores.dashboard.processOrder')}
                       </Link>
                     </Button>
@@ -383,7 +397,7 @@ function OwnerStoreOverview({ profile }) {
       )}
 
       <div className="space-y-3">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <h2 className="text-sm font-semibold text-foreground">
           {t('stores.dashboard.quickActionsTitle')}
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">

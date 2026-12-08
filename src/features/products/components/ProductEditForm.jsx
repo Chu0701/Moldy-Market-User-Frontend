@@ -6,6 +6,7 @@ import { MediaUploadButton } from '@/components/common/MediaUploadButton'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { Button } from '@/components/ui/button'
 import { AutoPricingPanel } from '@/features/pricing/components/AutoPricingPanel'
+import { CatalogVariantPicker } from '@/features/products/components/CatalogVariantPicker'
 import { useEditProductForm } from '@/features/products/hooks/useEditProductForm'
 import { getProductMediaUrls } from '@/features/products/utils/productMedia'
 
@@ -71,6 +72,16 @@ export function ProductEditForm({ product, refetch, isFetching, onSaved }) {
 
   return (
     <form className="product-create-form" noValidate aria-busy={isSubmitting} onSubmit={submit}>
+      <CatalogVariantPicker
+        key={form.watch('version')}
+        categoryId={product.categoryId}
+        value={form.watch('catalogVariantKey')}
+        disabled={isSubmitting || hasConflict}
+        onChange={(variant) =>
+          form.setValue('catalogVariantKey', variant?.key ?? '', { shouldDirty: true })
+        }
+      />
+
       <div className="product-create-field">
         <label htmlFor="product-edit-title">{t('products.create.titleLabel')}</label>
         <input {...fieldProps('title')} required readOnly={isSubmitting} />
@@ -89,7 +100,7 @@ export function ProductEditForm({ product, refetch, isFetching, onSaved }) {
           <input {...fieldProps('price')} inputMode="decimal" required readOnly={isSubmitting} />
           {Number(form.watch('price')) > 0 && (
             <p className="text-xs font-medium text-muted-foreground tabular-nums">
-              ≈ <ProductPrice value={Number(form.watch('price'))} />
+              ≈ <ProductPrice value={Number(form.watch('price'))} maximumFractionDigits={0} />
             </p>
           )}
           {fieldError('price')}
@@ -226,10 +237,14 @@ export function ProductEditForm({ product, refetch, isFetching, onSaved }) {
       {fieldError('server', errors.root?.server)}
 
       <div className="profile-edit-actions">
-        <Button type="submit" disabled={isSubmitting || hasConflict || isUploading}>
+        <Button
+          type="submit"
+          className="min-h-10 px-4"
+          disabled={isSubmitting || hasConflict || isUploading}
+        >
           {t(isSubmitting ? 'products.edit.saving' : 'actions.save')}
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="min-h-10 px-4">
           <Link to={`/products/${encodeURIComponent(product.id)}`}>{t('actions.cancel')}</Link>
         </Button>
       </div>

@@ -16,6 +16,17 @@ function formatDateInput(date) {
   return `${year}-${month}-${day}`
 }
 
+function formatRevenueDate(isoDate, language) {
+  if (!isoDate) return ''
+  const parsed = new Date(`${isoDate}T00:00:00`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(parsed)
+}
+
 export function StoreRevenuePage() {
   const { t, i18n } = useTranslation()
   const [from, setFrom] = useState('')
@@ -119,6 +130,7 @@ export function StoreRevenuePage() {
           </p>
           <ProductPrice
             value={overview.totalRevenue ?? 0}
+            maximumFractionDigits={0}
             className="block text-2xl font-semibold tracking-tight tabular-nums"
           />
         </div>
@@ -256,11 +268,19 @@ export function StoreRevenuePage() {
                 return (
                   <li key={point.date} className="space-y-1.5 text-sm">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                        {point.date}
-                      </span>
+                      <time
+                        dateTime={point.date}
+                        className="font-sans text-xs font-medium text-muted-foreground tabular-nums"
+                      >
+                        {formatRevenueDate(point.date, i18n.resolvedLanguage)}
+                      </time>
                       <span className="tabular-nums">
-                        <ProductPrice value={point.revenue} className="font-semibold" /> ·{' '}
+                        <ProductPrice
+                          value={point.revenue}
+                          maximumFractionDigits={0}
+                          className="font-semibold"
+                        />{' '}
+                        ·{' '}
                         <span className="text-xs text-muted-foreground">
                           {t('analytics.seller.orderCount', { count: point.orderCount })}
                         </span>
@@ -268,7 +288,7 @@ export function StoreRevenuePage() {
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-primary transition-all duration-300"
+                        className="h-full rounded-full bg-primary transition-[width] duration-300"
                         style={{ width: `${ratio}%` }}
                       />
                     </div>
@@ -338,7 +358,7 @@ export function StoreRevenuePage() {
                       {t('analytics.seller.soldUnits', { count: product.totalSold })}
                     </td>
                     <td className="text-right font-semibold tabular-nums">
-                      <ProductPrice value={product.totalRevenue} />
+                      <ProductPrice value={product.totalRevenue} maximumFractionDigits={0} />
                     </td>
                   </tr>
                 ))}

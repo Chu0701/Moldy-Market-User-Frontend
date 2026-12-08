@@ -22,8 +22,8 @@ const errorKeys = new Map([
   ['EMAIL_DELIVERY_FAILED', 'auth.verify.deliveryFailed'],
 ])
 
-/** @param {{ initialEmail?: string, codeSent?: boolean }} props */
-export function VerifyEmailForm({ initialEmail = '', codeSent = false }) {
+/** @param {{ initialEmail?: string, codeSent?: boolean, onVerified?: () => void }} props */
+export function VerifyEmailForm({ initialEmail = '', codeSent = false, onVerified }) {
   const { t } = useTranslation()
   const [action, setAction] = useState(null)
   const [verified, setVerified] = useState(false)
@@ -74,6 +74,7 @@ export function VerifyEmailForm({ initialEmail = '', codeSent = false }) {
       await verifyEmail(values)
       reset()
       setVerified(true)
+      onVerified?.()
     } catch (error) {
       showError(error)
     } finally {

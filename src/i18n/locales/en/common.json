@@ -1,9 +1,94 @@
 {
+  "confirmation": {
+    "deleteProduct": {
+      "title": "Delete this listing?",
+      "description": "The listing will be removed from the marketplace and cannot be restored after deletion.",
+      "typedText": "DELETE"
+    },
+    "cancelCheckout": {
+      "title": "Cancel this checkout?",
+      "description": "All orders in this checkout will be canceled, the items will be available again, and your cart will stay intact.",
+      "target_one": "{{count}} order in this checkout",
+      "target_other": "{{count}} orders in this checkout"
+    },
+    "confirmStoreOrder": {
+      "title": "Accept the COD order?",
+      "description": "The order will be confirmed and can move on to shipping. This step does not record payment collection.",
+      "action": "Accept order"
+    },
+    "removeStaff": {
+      "title": "Revoke staff access?",
+      "description": "This person will lose staff access to your store. To restore access, add them to the store again.",
+      "action": "Revoke access"
+    },
+    "rejectAppraiser": {
+      "title": "Reject this appraiser application?",
+      "description": "The application will be marked as rejected. The reason will be recorded with your decision."
+    },
+    "suspendAppraiser": {
+      "title": "Suspend this appraiser?",
+      "description": "The appraiser will stop receiving new work until reinstated. The reason will be recorded with your decision."
+    },
+    "appraiserProfile": {
+      "deactivate": {
+        "title": "Pause your appraiser profile?",
+        "description": "You will stop receiving new appraisal work. You can reactivate the profile when ready."
+      },
+      "reactivate": {
+        "title": "Reactivate your appraiser profile?",
+        "description": "Your profile will become active and can receive new appraisal work."
+      }
+    },
+    "reason": "Reason",
+    "error": "The action could not be completed. Try again.",
+    "typeToConfirm": "Type “{{text}}” to confirm",
+    "pending": "Working…",
+    "undo": "Undo",
+    "undoError": "Couldn't undo the action. Try again."
+  },
+  "productReports": {
+    "report": "Report listing",
+    "mine": "My reports",
+    "mineDescription": "Track decisions on your listing reports",
+    "backToProfile": "Back to profile",
+    "reason": "Report reason",
+    "selectReason": "Choose a reason",
+    "details": "More details (optional)",
+    "detailsRequired": "More details (required)",
+    "send": "Submit report",
+    "sending": "Submitting…",
+    "sent": "Report submitted.",
+    "empty": "You have no reports on this page.",
+    "resolution": "Decision",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}}",
+    "reasons": {
+      "MISLEADING": "Misleading photos or description",
+      "PROHIBITED": "Prohibited item",
+      "SPAM": "Spam or duplicate listing",
+      "OTHER": "Other"
+    },
+    "status": {
+      "ALL": "All",
+      "PENDING": "Pending",
+      "DISMISSED": "Dismissed",
+      "REMOVED": "Listing removed"
+    },
+    "errors": {
+      "generic": "Could not load or submit the report. Try again.",
+      "REPORT_002": "You already have a pending report for this listing.",
+      "REPORT_003": "You cannot report your own listing or a listing from your store.",
+      "PROD_001": "This listing no longer accepts reports."
+    }
+  },
   "app": {
     "name": "Moldy Market",
     "tagline": "Find great second-hand deals and trade with confidence."
   },
   "appraiser": {
+    "roleName": "Appraiser",
+    "actionsMenuLabel": "More actions",
     "workspaceLabel": "Appraiser workspace",
     "workspaceShortLabel": "Appraiser",
     "layout": {
@@ -17,8 +102,103 @@
     "previewLabel": "Preview",
     "previewNotice": "Live data is not connected.",
     "unavailableState": "Data for this area is currently unavailable.",
+    "lifecycle": {
+      "ariaLabel": "Appraisal progress",
+      "steps": {
+        "OPEN": "Request sent",
+        "ASSIGNED": "Assigned",
+        "IN_PROGRESS": "Appraising",
+        "AWAITING_REVIEW": "Awaiting review",
+        "AWAITING_REVIEW_APPRAISER": "Awaiting seller review",
+        "COMPLETED": "Completed"
+      },
+      "nextStep": {
+        "OPEN": "Waiting for an appraiser to claim or apply.",
+        "ASSIGNED": "An appraiser has accepted the request and will begin inspection.",
+        "IN_PROGRESS": "The appraiser is inspecting the item and preparing the valuation report.",
+        "AWAITING_REVIEW": "The appraisal report is ready — waiting for your decision.",
+        "REVISION_REQUESTED": "Revision requested — waiting for an updated report.",
+        "COMPLETED": "The appraisal workflow is complete.",
+        "CANCELLED": "This appraisal request was cancelled.",
+        "EXPIRED": "This appraisal request has expired."
+      }
+    },
+    "countdown": {
+      "expired": "Expired",
+      "minutes": "{{count}}m left",
+      "hours": "{{count}}h {{minutes}}m left",
+      "daysHours": "{{days}}d {{hours}}h left"
+    },
+    "evidence": {
+      "photoNumber": "Evidence photo {{number}}",
+      "documentNumber": "Attachment {{number}}",
+      "zoomLabel": "Zoom {{label}}",
+      "openOriginal": "Open original"
+    },
+    "evidenceDropzone": {
+      "label": "Appraisal evidence photos",
+      "cta": "Choose evidence photos or drag and drop here",
+      "hint": "Supports JPEG, PNG, WebP · up to 5 MB/photo · max 10 photos (min 200×200 px)",
+      "captionPlaceholder": "Label this photo (e.g. Front view, Battery 87%, IMEI)...",
+      "removePhoto": "Remove {{name}}",
+      "maxFilesError": "You can attach up to {{max}} evidence photos per report.",
+      "typeError": "File \"{{name}}\" is not JPEG, PNG, or WebP.",
+      "sizeError": "Photo \"{{name}}\" exceeds the 5 MB limit.",
+      "corruptError": "Could not read dimensions for \"{{name}}\". Choose another file.",
+      "dimensionError": "Photo \"{{name}}\" is too small (minimum {{min}}×{{min}} px required)."
+    },
+    "listingFields": {
+      "declaredCondition": "Declared condition",
+      "category": "Category",
+      "sellerExpectedPrice": "Seller's asking price",
+      "referencePrice": "System reference price",
+      "noReferencePrice": "No reference benchmark for this item yet",
+      "sellerDescription": "Seller description",
+      "sellerPhotos": "Seller-provided photos"
+    },
+    "checklist": {
+      "helper": "Evaluate each inspection area so the seller can review your valuation with confidence.",
+      "notePlaceholder": "Short note (optional)...",
+      "rationalesTitle": "Valuation basis",
+      "extraNotesLabel": "Additional condition notes (optional)",
+      "extraNotesPlaceholder": "Add inspection details, replaced parts, or warranty notes...",
+      "items": {
+        "exterior": "Exterior & chassis",
+        "screen": "Screen & display",
+        "battery": "Battery & charging",
+        "camera": "Camera & sensors",
+        "functions": "Core functions & ports",
+        "accessories": "Accessories & box",
+        "warranty": "Warranty status",
+        "serial": "IMEI / Serial match"
+      },
+      "ratings": {
+        "GOOD": "Good",
+        "FAIR": "Fair",
+        "ISSUE": "Issue",
+        "NA": "N/A"
+      },
+      "rationales": {
+        "cosmeticWear": "Cosmetic wear / scratches",
+        "batteryOrParts": "Battery degradation / replaced parts",
+        "fullBoxWarranty": "Full box, accessories, or warranty",
+        "marketComparable": "Comparable recent market prices",
+        "rarityDemand": "High demand or scarcity"
+      }
+    },
     "status": {
       "unknown": "Unknown",
+      "lifecycle": {
+        "OPEN": "Open",
+        "ASSIGNED": "Assigned",
+        "IN_PROGRESS": "In appraisal",
+        "AWAITING_REVIEW": "Awaiting your review",
+        "REVISION_REQUESTED": "Revision requested",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled",
+        "EXPIRED": "Expired",
+        "REJECTED": "Rejected"
+      },
       "appraiser": {
         "NOT_REGISTERED": "Not registered",
         "PENDING": "Pending review",
@@ -63,7 +243,7 @@
       "report": {
         "SUBMITTED": "Awaiting seller review",
         "ACCEPTED": "Accepted",
-        "REJECTED": "Revision requested"
+        "REJECTED": "Declined"
       },
       "commission": {
         "EARNED": "Recorded",
@@ -88,7 +268,7 @@
       "invitationRejected": "You declined the invitation.",
       "assignmentStarted": "The assignment has started.",
       "assignmentCancelled": "The assignment was cancelled.",
-      "reportSubmitted": "The appraisal report was submitted."
+      "reportSubmitted": "The report was sent to the seller for review."
     },
     "validation": {
       "bioMin": "The bio must be at least 10 characters.",
@@ -105,12 +285,14 @@
       "hoursInteger": "Estimated time must be a whole number of hours.",
       "hoursMin": "Estimated time must be at least 1 hour.",
       "hoursMax": "Estimated time cannot exceed 480 hours.",
-      "reportDescriptionMin": "The appraisal description must be at least 20 characters.",
-      "reportDescriptionMax": "The appraisal description cannot exceed 5,000 characters.",
+      "reportDescriptionMin": "The overall summary must be at least 20 characters.",
+      "reportDescriptionMax": "The overall summary cannot exceed 5,000 characters.",
       "conditionMin": "The condition assessment must be at least 20 characters.",
       "conditionMax": "The condition assessment cannot exceed 5,000 characters.",
       "assessedValue": "The assessed value must be greater than zero.",
-      "evidenceMax": "Enter no more than 10 links for each evidence type."
+      "assessedValueMin": "The minimum assessed value is 1,000 VND.",
+      "assessedValueMax": "The assessed value cannot exceed 1,000,000,000 VND.",
+      "evidenceMax": "Upload no more than 10 evidence photos per report."
     },
     "nav": {
       "label": "Appraiser workspace",
@@ -135,6 +317,16 @@
       "intro": "Explore suitable requests, manage invitations, and follow appraisal work from one place.",
       "dataTitle": "Overview data is unavailable",
       "dataDescription": "Appraiser overview data is not ready yet. Work metrics will appear only when live system data is available.",
+      "statsActive": "Needs action",
+      "statsCompleted": "Completed",
+      "statsOpenRequests": "Open requests",
+      "statsPendingInvitations": "Pending invitations",
+      "activeSectionTitle": "Assignments needing attention",
+      "viewAllAssignments": "View all assignments",
+      "openWorkAction": "Open assignment",
+      "loading": "Loading work overview…",
+      "errorTitle": "Unable to load work overview",
+      "errorDescription": "Could not retrieve your appraisal activity. Try again.",
       "shortcutsTitle": "Work shortcuts",
       "requests": "Explore appraisal requests",
       "opportunities": "View invitations and applications",
@@ -246,7 +438,7 @@
       "deadlineAt": "Due {{date}}",
       "deadlineExpiredHint": "This request is past its deadline and no longer accepts applications.",
       "deadlinePassed": "Past deadline",
-      "emptyDescription": "Open appraisal requests will appear here.",
+      "emptyDescription": "Open requests appear when the product category matches your profile's expertise.",
       "emptyTitle": "No open requests",
       "errorDescription": "The request list could not be loaded.",
       "errorTitle": "Request list unavailable",
@@ -285,7 +477,13 @@
       "experience": "Relevant experience",
       "introduction": "Introduction",
       "listingId": "Listing ID",
-      "listingLimit": "The API currently provides a listing ID only, without product details.",
+      "listingLimit": "Product details are currently unavailable.",
+      "listingPreview": "Product details",
+      "openPhoto": "Open product photo {{number}} in a new tab",
+      "backToQueue": "Back to queue",
+      "status": "Request status",
+      "claim": "Claim appraisal",
+      "claimHint": "After claiming, review the photos, assess the condition and send a proposed price to the shop.",
       "loading": "Loading request…",
       "ownRequestDescription": "You cannot apply to a request you created.",
       "ownRequestTitle": "This is your request",
@@ -321,27 +519,72 @@
       "errorTitle": "Assignments unavailable",
       "loading": "Loading assignments…",
       "requestReference": "Request {{id}}",
-      "viewDetail": "Open assignment"
+      "viewDetail": "Open assignment",
+      "filterLabel": "Filter assignments by status",
+      "filters": {
+        "ALL": "All",
+        "ACTION_NEEDED": "Action needed",
+        "AWAITING_REVIEW": "Awaiting seller review",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled"
+      },
+      "noMatchesTitle": "No matching assignments",
+      "noMatchesDescription": "Try selecting another status filter."
     },
     "assignmentDetail": {
       "title": "Assignment details",
       "description": "Review the request, progress, and report history.",
       "reference": "Assignment ID: {{id}}",
+      "backToList": "All assignments",
+      "requestShortRef": "Request {{code}}",
       "previewTitle": "Assignment details are currently unavailable",
       "previewDescription": "Assignment information, reports, and history cannot be loaded right now.",
-      "agreedFee": "Agreed fee",
+      "agreedFee": "Appraiser fee",
+      "directFreeFee": "Direct appraisal (0 VND)",
       "assessedValue": "Assessed value (VND)",
-      "assignedAt": "Assigned {{date}}",
+      "assignedAt": "Assigned",
+      "startedAt": "Started",
+      "deadlineLabel": "Deadline",
+      "messageSeller": "Message seller",
       "cancel": "Cancel assignment",
-      "cancelConfirmDescription": "Are you sure you want to cancel this assignment?",
+      "cancelConfirmDescription": "The assignment and request will be cancelled, and the listing will return to the seller's hidden inventory.",
       "cancelConfirmTitle": "Confirm cancellation",
-      "chatUnavailable": "Direct messaging is not available in the current backend.",
+      "cancelReasonLabel": "Reason for cancelling (at least 10 characters)",
+      "chatUnavailable": "Direct messaging is not available.",
       "conditionAssessment": "Condition assessment",
+      "summaryLabel": "Overall summary & valuation conclusion",
+      "summaryPlaceholder": "Summarize item condition, authenticity findings, pros/cons, and pricing rationale (at least 20 characters)...",
+      "draftSavedAt": "Draft saved at {{time}}",
+      "steps": {
+        "pricing": "Summary & Price",
+        "condition": "Condition",
+        "evidence": "Evidence"
+      },
+      "outcomeLabel": "Valuation outcome",
+      "outcomes": {
+        "AGREE_PRICE": "Agree with seller's price",
+        "PROPOSE_PRICE": "Propose another price"
+      },
+      "outcomesDesc": {
+        "AGREE_PRICE": "Keep the shop's initial asking price",
+        "PROPOSE_PRICE": "Recommend an adjusted price based on inspection"
+      },
+      "vsShopPrice": "Vs. seller price",
+      "vsReferencePrice": "Vs. reference price",
+      "outlierWarning": "Proposed price differs by {{percent}} from the seller's price ({{shopPrice}} → {{proposedPrice}}). Double-check for accidental extra or missing digits.",
+      "outlierConfirmCheckbox": "I have carefully checked every digit and confirm this large price variance is intentional.",
+      "outlierConfirmRequired": "Please confirm the extreme price variance before submitting.",
+      "previewReport": "Review report",
+      "previewTitleReport": "Preview report before submitting",
+      "submitConfirmTitle": "Confirm appraisal report submission",
+      "submitConfirmComparison": "Seller price: {{shopPrice}} → Proposed: {{proposedPrice}} ({{delta}}). The seller will be notified to review immediately.",
+      "submitConfirmSingle": "Proposed appraisal price: {{proposedPrice}}. The seller will be notified to review immediately.",
       "documentUrls": "Documents (URLs, one per line)",
       "errorDescription": "The assignment could not be loaded.",
       "errorTitle": "Assignment unavailable",
-      "evidenceNotice": "Uploaded images use confirmed file IDs. Use legacy URLs only when no files are uploaded; never mix URLs and file IDs.",
       "uploadEvidence": "Upload evidence images (JPEG, PNG, WebP; up to 5 MB each)",
+      "evidenceLinks": "Add image or document links",
+      "awaitingShop": "Report submitted — waiting for the shop to review the proposed price.",
       "selectedEvidence": "{{count}} images selected: {{names}}",
       "mediaEvidence": "Open evidence file",
       "historyErrorDescription": "Report history could not be loaded.",
@@ -349,14 +592,13 @@
       "imageUrls": "Evidence images (URLs, one per line)",
       "invalidEvidence": "Invalid URL",
       "leave": "Leave page",
-      "leaveDescription": "Your unsent report will be lost because drafts are not supported.",
+      "leaveDescription": "You have unsent report changes. Leave this page?",
       "leaveTitle": "Leave without submitting?",
       "loading": "Loading assignment…",
       "loadingHistory": "Loading history…",
-      "noDraftWarning": "This draft exists only on this page and will be lost when you leave.",
       "noReportsDescription": "No reports have been submitted for this assignment.",
       "noReportsTitle": "No reports yet",
-      "rejectionReason": "Requested changes",
+      "rejectionReason": "Seller's rejection reason",
       "reportHistoryDescription": "Submitted reports and seller feedback.",
       "reportHistoryTitle": "Report history",
       "requestReference": "Request {{id}}",
@@ -364,10 +606,9 @@
       "start": "Start appraisal",
       "startConfirmDescription": "Start working on this assignment?",
       "startConfirmTitle": "Start assignment",
-      "startedAt": "Started {{date}}",
       "stay": "Stay",
       "submitReport": "Submit report",
-      "submitReportHint": "Review your report before submission. Reports can only be submitted while work is in progress.",
+      "submitReportHint": "Complete the valuation, structured condition checklist, and evidence photos before sending to the seller.",
       "submitReportTitle": "Appraisal report",
       "submitting": "Submitting…",
       "urlPlaceholder": "https://…",
@@ -405,6 +646,10 @@
       "tabsLabel": "Opportunity type",
       "invitations": "Invitations",
       "applications": "Applications",
+      "invitationsEmptyTitle": "No appraisal invitations yet",
+      "invitationsEmptyDescription": "When sellers invite you to appraise a listing, invitations will appear here.",
+      "applicationsEmptyTitle": "No applications submitted yet",
+      "applicationsEmptyDescription": "Appraisal requests you apply to will appear here so you can track their status.",
       "invitationsUnavailableTitle": "Invitations are unavailable",
       "invitationsUnavailableDescription": "Invitations cannot be loaded from the system yet. Once the API is connected, review deadlines and respond here.",
       "applicationsUnavailableTitle": "Applications are unavailable",
@@ -467,15 +712,50 @@
   },
   "sellerAppraisals": {
     "title": "Appraisal requests",
-    "description": "Create requests, invite experts, and review appraisal reports.",
+    "description": "Create requests, invite appraisers, and review appraisal reports.",
+    "backToRequests": "Back to requests",
     "createTitle": "Create a request",
     "listingId": "Listing ID",
-    "expectedPrice": "Expected price",
+    "expectedPrice": "Expected price (VND)",
     "deadline": "Deadline",
     "requestDescription": "Request description",
     "create": "Create request",
     "saving": "Saving…",
     "myRequests": "My requests",
+    "trackingDescription": "Track your appraisal requests, inspect evidence, and approve prices before publishing.",
+    "startFromListing": "Select Request a price appraisal when creating a listing.",
+    "reportsTab": "Assignments and reports",
+    "existingListing": "Request an appraisal for an existing listing",
+    "existingListingCta": "Request appraisal for an existing listing",
+    "existingListingHint": "Pick an active or hidden listing to request an appraiser valuation.",
+    "selectMyProduct": "Quick-select from your listings",
+    "selectMyProductPlaceholder": "— Choose a listing or enter UUID below —",
+    "filterLabel": "Filter by status",
+    "filters": {
+      "ALL": "All",
+      "AWAITING_REVIEW": "Awaiting your review",
+      "IN_PROGRESS": "In progress",
+      "OPEN": "Open",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled / Expired"
+    },
+    "searchPlaceholder": "Search by title, code #...",
+    "urgentTitle": "Action required",
+    "noMatchesTitle": "No matching requests",
+    "noMatchesDescription": "Try clearing your search or selecting another status.",
+    "shopPriceLabel": "Shop price",
+    "appraiserShort": "Appraiser",
+    "directFreeFee": "Free (direct appraisal)",
+    "reviewReportCta": "Review report",
+    "cancelAction": "Cancel request",
+    "cancelConfirmTitle": "Cancel appraisal request?",
+    "cancelConfirmDescription": "This request will be removed from the queue and any pending listing will return to hidden inventory.",
+    "assignment": "Appraisal assignment",
+    "viewAssignment": "View assignment",
+    "proposedPrice": "Proposed appraisal price",
+    "originalPrice": "Shop’s original price",
+    "declinePrice": "Decline proposed price",
+    "viewPublishedListing": "View published listing",
     "loading": "Loading…",
     "loadError": "Could not load data",
     "loadErrorDescription": "Please try again.",
@@ -487,7 +767,7 @@
     "view": "Details",
     "cancel": "Cancel",
     "requestDetail": "Request details",
-    "inviteTitle": "Invite an expert",
+    "inviteTitle": "Invite an appraiser",
     "appraiser": "Appraiser",
     "chooseAppraiser": "Choose an appraiser",
     "expertsError": "Could not load appraisers.",
@@ -505,10 +785,39 @@
     "noInvitations": "No invitations sent",
     "noInvitationsDescription": "Invitations for this request appear here.",
     "assignments": "Appraisals",
-    "reports": "Reports",
+    "reports": "Appraisal results & reports",
     "acceptReport": "Accept report",
+    "acceptAndPublish": "Accept and publish at {{price}}",
+    "acceptConfirmTitle": "Confirm publishing at appraised price?",
+    "acceptReportConfirmTitle": "Accept appraisal report?",
+    "acceptConfirmDescriptionWithDiff": "Price will update from {{oldPrice}} to {{newPrice}} ({{delta}}). The item will be published immediately with a Verified Appraiser badge.",
+    "acceptConfirmDescriptionSingle": "The item will be published immediately at {{newPrice}} with a Verified Appraiser badge.",
+    "acceptReportConfirmDescription": "The report will be accepted and this appraisal marked complete.",
+    "rejectAndRequeue": "Decline and return to queue",
+    "rejectConfirmTitle": "Decline this proposed price?",
+    "reviseConfirmTitle": "Request changes to this report?",
+    "rejectConfirmDescription": "The report will be declined and the request automatically returns to the queue for another appraiser (up to 3 times; after the 3rd decline, the shop pauses new requests for 24 hours).",
+    "reviseConfirmDescription": "A revision request will be sent to the current appraiser (up to 3 times).",
+    "selfPublishCancelAction": "Cancel appraisal & publish from inventory",
+    "selfPublishCancelTitle": "Cancel appraisal and self-publish?",
+    "selfPublishCancelDescription": "This assignment will be cancelled and your listing will move to hidden inventory so you can price and publish it yourself without the Verified badge.",
+    "selfPublishCancelConfirm": "Cancel appraisal",
+    "selfPublishCancelled": "Appraisal cancelled. Your listing moved to hidden inventory.",
+    "priceAccepted": "The listing was published at the approved price.",
+    "priceRejected": "The listing returned to the queue. After 3 declined proposals, the shop pauses new requests for 24 hours.",
+    "directRequestHint": "Eligible appraisers claim this request directly. Open your appraisals to find the assignment and review the report.",
     "rejectReport": "Request revision",
-    "rejectionReason": "Reason (required)",
+    "rejectionReason": "Reason for declining (at least 10 characters)",
+    "rejectionReasonLength": "Enter a reason with at least 10 characters.",
+    "assignedAppraiser": "Assigned appraiser",
+    "feeAndSlaTitle": "Fee & deadline",
+    "messageAppraiser": "Message appraiser",
+    "timelineTitle": "Submission timeline",
+    "evidenceTitle": "Evidence photos & documents",
+    "noEvidence": "No evidence files attached to this report.",
+    "outlierNotice": "Warning: Proposed price differs by {{percent}} from your original price. Inspect evidence photos and summary carefully before confirming.",
+    "publishedSuccessTitle": "Listing published on the marketplace",
+    "publishedSuccessDescription": "Your listing is now live at the approved price with a Verified Appraiser badge.",
     "reviewTitle": "Review the appraiser",
     "rating": "Overall rating (1–5)",
     "accuracy": "Accuracy",
@@ -522,7 +831,7 @@
     "reviewExists": "You have already reviewed this appraisal.",
     "media": "Evidence files",
     "rejectionCount": "Rejections: {{count}}/3",
-    "agreedFee": "Agreed fee",
+    "agreedFee": "Appraisal fee",
     "assignedAt": "Assigned",
     "noReport": "No report yet",
     "noReportDescription": "The report will appear when the appraiser submits it.",
@@ -744,6 +1053,22 @@
     "justListedLabel": "Just listed"
   },
   "products": {
+    "catalog": {
+      "variant": "Phone variant",
+      "brand": "Brand",
+      "model": "Model",
+      "storage": "Storage",
+      "manual": "Enter manually",
+      "selectModel": "Select a model",
+      "selectStorage": "Select storage",
+      "clear": "Remove selected variant",
+      "invalidVariant": "This variant is unavailable for the selected category. Select another or enter the details manually.",
+      "usedAskPrice": "Used asking price reference",
+      "sampleCount_one": "{{count}} Chợ Tốt listing",
+      "sampleCount_other": "{{count}} Chợ Tốt listings",
+      "observedAt": "Last observed {{date}}",
+      "sourceListing": "Chợ Tốt listing {{number}}"
+    },
     "mine": {
       "title": "My products",
       "empty": "There are no personal listings on this page.",
@@ -776,6 +1101,13 @@
       "imagesHint": "Upload up to 10 product images.",
       "uploadedImagesCount": "{{count}} images uploaded.",
       "allowOfferLabel": "Allow buyers to make offers",
+      "requestAppraisal": "Request a price appraisal",
+      "requestAppraisalHint": "Add accurate photos and a description. The listing goes live only after you approve the appraised price.",
+      "appraisalDescription": "Actual condition (required)",
+      "appraisalPhotos": "Product photos (at least one)",
+      "appraisalDetailsRequired": "Add at least one photo and describe the actual condition of the product.",
+      "appraisalCooldown": "The shop is on a 24-hour appraisal cooldown after 3 declined proposals. Try again when it ends.",
+      "submitAppraisal": "Send appraisal request",
       "allowOfferHint": "Buyers can send price negotiation offers (from 75% up to below 100% of listed price).",
       "imageInvalid": "Each image must have a valid HTTP or HTTPS URL.",
       "imageTooLong": "Image URLs must be 500 characters or fewer.",
@@ -869,6 +1201,8 @@
     "statuses": {
       "active": "Available",
       "hidden": "Hidden",
+      "pendingAppraisal": "Pending appraisal",
+      "trackAppraisal": "View requests",
       "sold": "Sold",
       "deleted": "Deleted",
       "removed": "Removed",
@@ -882,6 +1216,8 @@
       "viewStore": "View store"
     },
     "detail": {
+      "verifiedByAppraiser": "Verified by Appraiser",
+      "viewAppraiserProfile": "View appraiser profile",
       "descriptionTitle": "Product description",
       "noDescription": "The seller has not added a description.",
       "errorTitle": "Unable to load product details",
@@ -1050,6 +1386,7 @@
       "expired": "This voucher has expired.",
       "outOfStock": "This voucher is out of stock.",
       "notApplicable": "This voucher cannot be applied.",
+      "alreadyUsed": "You have already used this voucher or reserved it for another order.",
       "minimumOrderNotMet": "Order total does not meet the voucher minimum.",
       "storeMismatch": "This voucher applies to a different store.",
       "checkFailed": "Could not check the voucher code. Please try again."
@@ -1134,6 +1471,7 @@
       "reviewCount": "{{count}} reviews",
       "viewReviews": "View reviews",
       "pendingOrdersTitle": "Orders awaiting confirmation",
+      "pendingOrdersErrorTitle": "Could not load orders awaiting confirmation.",
       "manageOrders": "Manage orders",
       "pendingOrdersEmpty": "No orders waiting for confirmation right now.",
       "processOrder": "Review order",
@@ -1373,13 +1711,12 @@
     "escrow": {
       "title": "Moldy Market Escrow Protection",
       "pendingPayment": "Complete payment so funds can be held securely in escrow for this order.",
-      "holding": "Payment is safely held in escrow and will only be released to the seller after you confirm delivery.",
-      "released": "Order completed and escrow funds have been released to the seller.",
+      "holding": "This order is paid. You have 7 days to open a dispute after the order is completed.",
+      "completed": "Order completed. Funds held in escrow are released to the seller after the dispute window closes if the order is eligible for payout.",
       "refunded": "Order funds have been refunded to your Moldy Market wallet.",
       "disputed": "This order is under dispute; escrow funds remain locked pending review.",
       "cancelled": "This order is closed with no active escrow hold.",
-      "codActive": "Cash on delivery (COD) order. Inspect the item upon arrival; you remain covered by our 7-day dispute window after completion.",
-      "codCompleted": "COD order completed. You can rate the seller or open a dispute within 7 days if there is an issue."
+      "codActive": "Cash on delivery (COD) order. You can confirm receipt once the COD payment has been recorded."
     },
     "deliveryTitle": "Delivery information",
     "receiverName": "Recipient",
@@ -1416,7 +1753,7 @@
     },
     "confirmReceived": {
       "action": "Confirm order received",
-      "confirmPrompt": "Have you inspected the items and are satisfied? Confirming will complete the order and release payment to the seller.",
+      "confirmPrompt": "Have you inspected the items? Confirming will complete the order and start the 7-day dispute window.",
       "confirm": "Confirm & complete",
       "pending": "Confirming…",
       "stateChanged": "The order status has changed and cannot be confirmed. Please refresh.",
@@ -1682,7 +2019,9 @@
     "actions": {
       "viewOrder": "View order",
       "viewWallet": "View wallet",
-      "viewPayment": "View payment"
+      "viewPayment": "View payment",
+      "viewAppraisal": "View appraisal",
+      "viewOffer": "View offer"
     }
   },
   "wishlist": {
@@ -2071,7 +2410,22 @@
   "footer": {
     "marketplace": "Marketplace",
     "account": "Account & Orders",
-    "escrowNote": "Secondhand marketplace built with transparent escrow buyer protection."
+    "demoNote": "Student graduation project for demonstration and testing."
+  },
+  "about": {
+    "link": "About us",
+    "title": "About Moldy Market",
+    "intro": "Moldy Market is a graduation project built by a group of students. The website simulates a secondhand marketplace and demonstrates how its features work.",
+    "payment": {
+      "title": "Orders are simulated, bank transfers use real money",
+      "description": "The QR codes or bank details shown in the test flow may receive real money. Orders, purchases, sales, and deliveries on the site are simulated.",
+      "action": "Please do not transfer money while trying the website."
+    },
+    "data": {
+      "title": "How data is used",
+      "purpose": "When you try the site, it may process the information you enter to run features such as signing in, posting listings, and testing orders.",
+      "commercial": "The team does not collect data for commercial purposes, including advertising or selling data. Please use sample information and images when trying the site."
+    }
   },
   "reviews": {
     "orderTitle": "Rate the seller",

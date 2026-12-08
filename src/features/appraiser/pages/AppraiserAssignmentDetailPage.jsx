@@ -1,156 +1,369 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertTriangle, FileText, Image, MessageCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  Eye,
+  MessageCircle,
+  Save,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useBlocker, useParams } from 'react-router'
+import { Link, useBlocker, useParams } from 'react-router'
 
+import { useConfirm } from '@/components/confirmation/confirmContext'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
+import { useToast } from '@/components/feedback/toastContext'
 import { Button } from '@/components/ui/button'
-import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
+import { AppraisalActionMenu } from '@/features/appraiser/components/AppraisalActionMenu'
+import { AppraisalLifecycleStepper } from '@/features/appraiser/components/AppraisalLifecycleStepper'
+import { AppraisalListingPreview } from '@/features/appraiser/components/AppraisalListingPreview'
 import { AppraiserPageShell } from '@/features/appraiser/components/AppraiserPageShell'
-import { ConfirmActionButton } from '@/features/appraiser/components/ConfirmActionButton'
+import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
+import { EvidenceDropzone } from '@/features/appraiser/components/EvidenceDropzone'
+import { EvidenceGallery } from '@/features/appraiser/components/EvidenceGallery'
+import { StructuredAssessmentView } from '@/features/appraiser/components/StructuredAssessmentView'
 import {
   useAppraisalAssignment,
   useAppraisalReportHistory,
+  useAppraisalRequest,
   useCancelAppraisalAssignment,
   useStartAppraisalAssignment,
   useSubmitAppraisalReport,
 } from '@/features/appraiser/hooks/useAppraiserData'
+import { useCurrentTime } from '@/features/appraiser/hooks/useCurrentTime'
+import { appraisalReportSchema } from '@/features/appraiser/schemas/appraiserSchemas'
 import {
-  appraisalReportSchema,
-  parseEvidenceLines,
-} from '@/features/appraiser/schemas/appraiserSchemas'
+  computePriceDelta,
+  formatCountdown,
+  formatShortCode,
+  formatVndInput,
+  parseVndInput,
+  resolveEffectiveStatus,
+} from '@/features/appraiser/utils/appraisalLifecycle'
+import {
+  appendEvidenceCaptions,
+  CHECKLIST_ITEMS,
+  CHECKLIST_RATINGS,
+  createDefaultChecklist,
+  extractEvidenceCaptions,
+  OUTCOME_OPTIONS,
+  RATIONALE_TAGS,
+  serializeStructuredAssessment,
+} from '@/features/appraiser/utils/conditionChecklist'
+import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
 import { canSubmitAppraisalReport } from '@/features/appraiser/utils/reportEligibility'
 import { useSession } from '@/features/auth/hooks/useSession'
-import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
+import { cn } from '@/lib/utils'
 import { uploadMediaFile } from '@/services/files/fileUploadService'
-import { normalizeFileUrl } from '@/services/files/fileUrl'
+
+const MOBILE_STEPS = ['pricing', 'condition', 'evidence']
+
+function readDraft(assignmentId) {
+  if (!assignmentId || typeof sessionStorage === 'undefined') return null
+  try {
+    const raw = sessionStorage.getItem(`appraisal-report-draft:${assignmentId}`)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(assignmentId, draft) {
+  if (!assignmentId || typeof sessionStorage === 'undefined') return
+  try {
+    sessionStorage.setItem(`appraisal-report-draft:${assignmentId}`, JSON.stringify(draft))
+  } catch {
+    // Ignore storage quota errors cleanly.
+  }
+}
+
+function clearDraft(assignmentId) {
+  if (!assignmentId || typeof sessionStorage === 'undefined') return
+  try {
+    sessionStorage.removeItem(`appraisal-report-draft:${assignmentId}`)
+  } catch {
+    // Ignore storage removal errors cleanly.
+  }
+}
 
 export function AppraiserAssignmentDetailPage() {
   const { t, i18n } = useTranslation()
   const { assignmentId } = useParams()
+  const { confirm } = useConfirm()
+  const { pushToast } = useToast()
+  const now = useCurrentTime()
+
   const { profileQuery: sessionQuery } = useSession()
   const userId = sessionQuery.data?.id
   const assignmentQuery = useAppraisalAssignment(userId, assignmentId)
+  const requestQuery = useAppraisalRequest(userId, assignmentQuery.data?.appraisalRequestId)
   const historyQuery = useAppraisalReportHistory(userId, assignmentId, assignmentQuery.isSuccess)
   const startMutation = useStartAppraisalAssignment(userId, assignmentId)
   const cancelMutation = useCancelAppraisalAssignment(userId, assignmentId)
   const submitMutation = useSubmitAppraisalReport(userId, assignmentId)
-  const [actionMessage, setActionMessage] = useState('')
+
+  const initialDraft = useMemo(() => readDraft(assignmentId), [assignmentId])
+  const [mobileStep, setMobileStep] = useState('pricing')
+  const [outcome, setOutcome] = useState(() => initialDraft?.outcome || 'PROPOSE_PRICE')
+  const [assessedDisplay, setAssessedDisplay] = useState(() => initialDraft?.assessedDisplay || '')
+  const [checklist, setChecklist] = useState(
+    () => initialDraft?.checklist || createDefaultChecklist(),
+  )
+  const [rationales, setRationales] = useState(() =>
+    Array.isArray(initialDraft?.rationales) ? initialDraft.rationales : [],
+  )
+  const [extraNotes, setExtraNotes] = useState(() => initialDraft?.extraNotes || '')
+  const [outlierConfirmed, setOutlierConfirmed] = useState(false)
+  const [outlierError, setOutlierError] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
+  const [draftSavedAt, setDraftSavedAt] = useState('')
+
+  const [evidenceItems, setEvidenceItems] = useState([])
+  const [confirmedFiles, setConfirmedFiles] = useState({})
+  const [isUploadingEvidence, setIsUploadingEvidence] = useState(false)
   const [actionError, setActionError] = useState('')
   const [evidenceError, setEvidenceError] = useState('')
-  const [evidenceFiles, setEvidenceFiles] = useState([])
-  const [isUploadingEvidence, setIsUploadingEvidence] = useState(false)
-  const [confirmedFiles, setConfirmedFiles] = useState({})
-  const { register, handleSubmit, reset, formState } = useForm({
+
+  const serializedCondition = useMemo(
+    () =>
+      serializeStructuredAssessment({
+        outcome,
+        checklist,
+        rationales,
+        extraNotes,
+      }),
+    [outcome, checklist, rationales, extraNotes],
+  )
+
+  const { control, register, handleSubmit, reset, setValue, formState } = useForm({
     resolver: zodResolver(appraisalReportSchema),
     mode: 'onTouched',
     defaultValues: {
-      description: '',
-      conditionAssessment: '',
-      assessedValue: '',
+      description: initialDraft?.description || '',
+      conditionAssessment: serializedCondition,
+      assessedValue: initialDraft?.assessedDisplay || '',
       imageUrls: '',
       documentUrls: '',
     },
   })
-  const blocker = useBlocker(formState.isDirty && !submitMutation.isSuccess)
+
+  const descriptionValue = useWatch({ control, name: 'description' }) || ''
+  const parsedAssessedValue = parseVndInput(assessedDisplay)
 
   useEffect(() => {
-    if (!formState.isDirty || submitMutation.isSuccess) return undefined
+    setValue('conditionAssessment', serializedCondition, { shouldValidate: true })
+  }, [serializedCondition, setValue])
+
+  useEffect(() => {
+    setValue('assessedValue', assessedDisplay, { shouldValidate: Boolean(assessedDisplay) })
+  }, [assessedDisplay, setValue])
+
+  useEffect(() => {
+    if (submitMutation.isSuccess) return undefined
+    const timer = setTimeout(() => {
+      if (!descriptionValue && !assessedDisplay && !extraNotes) return
+      writeDraft(assignmentId, {
+        outcome,
+        assessedDisplay,
+        description: descriptionValue,
+        checklist,
+        rationales,
+        extraNotes,
+      })
+      setDraftSavedAt(
+        new Intl.DateTimeFormat(i18n.resolvedLanguage || 'vi', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }).format(new Date()),
+      )
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [
+    assignmentId,
+    outcome,
+    assessedDisplay,
+    descriptionValue,
+    checklist,
+    rationales,
+    extraNotes,
+    submitMutation.isSuccess,
+    i18n.resolvedLanguage,
+  ])
+
+  const hasUnsavedWork = Boolean(
+    (formState.isDirty ||
+      assessedDisplay ||
+      descriptionValue ||
+      extraNotes ||
+      evidenceItems.length) &&
+    !submitMutation.isSuccess,
+  )
+  const blocker = useBlocker(hasUnsavedWork)
+
+  useEffect(() => {
+    if (!hasUnsavedWork) return undefined
     const warnBeforeUnload = (event) => {
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warnBeforeUnload)
     return () => window.removeEventListener('beforeunload', warnBeforeUnload)
-  }, [formState.isDirty, submitMutation.isSuccess])
+  }, [hasUnsavedWork])
 
-  async function startAssignment() {
+  async function handleStartAssignment() {
     setActionError('')
-    setActionMessage('')
-    try {
-      await startMutation.mutateAsync()
-      setActionMessage('appraiser.messages.assignmentStarted')
-    } catch {
-      setActionError('appraiser.errors.submitFailed')
-      void assignmentQuery.refetch()
+    const accepted = await confirm({
+      title: t('appraiser.assignmentDetail.startConfirmTitle'),
+      description: t('appraiser.assignmentDetail.startConfirmDescription'),
+      confirmText: t('appraiser.assignmentDetail.start'),
+      severity: 'normal',
+      onConfirm: () => startMutation.mutateAsync(),
+      getErrorMessage: () => t('appraiser.errors.submitFailed'),
+    })
+    if (accepted) {
+      pushToast(t('appraiser.messages.assignmentStarted'), 'success')
     }
   }
 
-  async function cancelAssignment() {
+  async function handleCancelAssignment() {
     setActionError('')
-    setActionMessage('')
-    try {
-      await cancelMutation.mutateAsync()
-      setActionMessage('appraiser.messages.assignmentCancelled')
-    } catch {
-      setActionError('appraiser.errors.submitFailed')
-      void assignmentQuery.refetch()
+    const accepted = await confirm({
+      title: t('appraiser.assignmentDetail.cancelConfirmTitle'),
+      description: t('appraiser.assignmentDetail.cancelConfirmDescription'),
+      severity: 'danger',
+      confirmText: t('appraiser.assignmentDetail.cancel'),
+      requireReason: {
+        label: t('appraiser.assignmentDetail.cancelReasonLabel'),
+        minLength: 10,
+        maxLength: 500,
+      },
+      onConfirm: () => cancelMutation.mutateAsync(),
+      getErrorMessage: () => t('appraiser.errors.submitFailed'),
+    })
+    if (accepted) {
+      clearDraft(assignmentId)
+      pushToast(t('appraiser.messages.assignmentCancelled'), 'success')
     }
   }
 
-  async function submitReport(values) {
+  async function handleValidatedSubmit(values) {
     setActionError('')
     setEvidenceError('')
-    setActionMessage('')
-    const imageUrls = parseEvidenceLines(values.imageUrls)
-    const documentUrls = parseEvidenceLines(values.documentUrls)
-    if (evidenceFiles.length > 10 || imageUrls.length > 10 || documentUrls.length > 10) {
+    setOutlierError(false)
+
+    const shopExpectedPrice =
+      requestQuery.data?.expectedPrice ?? assignmentQuery.data?.expectedPrice ?? null
+    const delta = computePriceDelta(shopExpectedPrice, values.assessedValue)
+
+    if (delta?.severity === 'extreme' && !outlierConfirmed) {
+      setOutlierError(true)
+      setMobileStep('pricing')
+      return
+    }
+
+    if (evidenceItems.length > 10) {
       setEvidenceError('appraiser.validation.evidenceMax')
       return
     }
-    if (evidenceFiles.length && (imageUrls.length || documentUrls.length)) {
-      setEvidenceError('appraiser.assignmentDetail.mixedEvidenceError')
-      return
-    }
 
-    setIsUploadingEvidence(true)
-    try {
-      const uploaded = []
-      const confirmedForSubmit = { ...confirmedFiles }
-      for (const file of evidenceFiles) {
-        const fingerprint = `${file.name}:${file.size}:${file.lastModified}`
-        let fileId = confirmedForSubmit[fingerprint]
-        if (!fileId) {
-          const result = await uploadMediaFile({
-            file,
-            purpose: 'APPRAISAL_EVIDENCE',
-            allowVideo: false,
-            resolveDownloadUrl: false,
+    const formattedProposed = formatVnd(values.assessedValue, i18n.language)
+    const formattedShop =
+      shopExpectedPrice != null ? formatVnd(shopExpectedPrice, i18n.language) : null
+    const deltaText =
+      delta && delta.direction !== 'same'
+        ? `${delta.roundedPercent > 0 ? `+${delta.roundedPercent}%` : `${delta.roundedPercent}%`}`
+        : '0%'
+
+    const accepted = await confirm({
+      title: t('appraiser.assignmentDetail.submitConfirmTitle'),
+      description: formattedShop
+        ? t('appraiser.assignmentDetail.submitConfirmComparison', {
+            shopPrice: formattedShop,
+            proposedPrice: formattedProposed,
+            delta: deltaText,
           })
-          fileId = result.fileId
-          confirmedForSubmit[fingerprint] = fileId
-          setConfirmedFiles({ ...confirmedForSubmit })
+        : t('appraiser.assignmentDetail.submitConfirmSingle', {
+            proposedPrice: formattedProposed,
+          }),
+      targetLabel: requestQuery.data?.listing?.title || assignmentQuery.data?.listingTitle,
+      severity:
+        delta?.severity === 'warning' || delta?.severity === 'extreme' ? 'warning' : 'normal',
+      confirmText: t('appraiser.assignmentDetail.submitReport'),
+      onConfirm: async () => {
+        setIsUploadingEvidence(true)
+        try {
+          const uploadedIds = []
+          const confirmedForSubmit = { ...confirmedFiles }
+          const captions = []
+
+          for (const item of evidenceItems) {
+            let fileId = confirmedForSubmit[item.id]
+            if (!fileId) {
+              const result = await uploadMediaFile({
+                file: item.file,
+                purpose: 'APPRAISAL_EVIDENCE',
+                allowVideo: false,
+                resolveDownloadUrl: false,
+              })
+              fileId = result.fileId
+              confirmedForSubmit[item.id] = fileId
+              setConfirmedFiles({ ...confirmedForSubmit })
+            }
+            uploadedIds.push(fileId)
+            captions.push(item.caption || '')
+          }
+
+          const finalDescription = appendEvidenceCaptions(values.description, captions)
+          const payload = {
+            description: finalDescription,
+            conditionAssessment: values.conditionAssessment,
+            assessedValue: values.assessedValue,
+            ...(delta?.severity === 'extreme' ? { confirmOutlierPrice: true } : {}),
+            ...(uploadedIds.length > 0 ? { mediaFileIds: uploadedIds } : {}),
+          }
+
+          await submitMutation.mutateAsync(payload)
+          clearDraft(assignmentId)
+          setEvidenceItems([])
+          setConfirmedFiles({})
+          setShowPreview(false)
+          reset({
+            description: '',
+            conditionAssessment: serializeStructuredAssessment({
+              outcome: 'PROPOSE_PRICE',
+              checklist: createDefaultChecklist(),
+              rationales: [],
+              extraNotes: '',
+            }),
+            assessedValue: '',
+            imageUrls: '',
+            documentUrls: '',
+          })
+        } catch (error) {
+          void historyQuery.refetch()
+          void assignmentQuery.refetch()
+          if (error?.code?.startsWith('FILE_')) {
+            setEvidenceError('appraiser.assignmentDetail.evidenceUploadFailed')
+          }
+          throw error
+        } finally {
+          setIsUploadingEvidence(false)
         }
-        uploaded.push(fileId)
-      }
-      const payload = {
-        description: values.description,
-        conditionAssessment: values.conditionAssessment,
-        assessedValue: values.assessedValue,
-      }
-      if (uploaded.length) payload.mediaFileIds = uploaded
-      else {
-        payload.imageUrls = imageUrls
-        payload.documentUrls = documentUrls
-      }
-      await submitMutation.mutateAsync(payload)
-      setActionMessage('appraiser.messages.reportSubmitted')
-      setEvidenceFiles([])
-      setConfirmedFiles({})
-      reset(values)
-    } catch (error) {
-      setEvidenceError(
-        error?.code?.startsWith('FILE_') ? 'appraiser.assignmentDetail.evidenceUploadFailed' : '',
-      )
-      setActionError(error?.code?.startsWith('FILE_') ? '' : 'appraiser.errors.submitFailed')
-      void historyQuery.refetch()
-      void assignmentQuery.refetch()
-    } finally {
-      setIsUploadingEvidence(false)
+      },
+      getErrorMessage: (err) =>
+        err?.code?.startsWith('FILE_')
+          ? t('appraiser.assignmentDetail.evidenceUploadFailed')
+          : t('appraiser.errors.submitFailed'),
+    })
+
+    if (accepted) {
+      pushToast(t('appraiser.messages.reportSubmitted'), 'success')
     }
   }
 
@@ -160,12 +373,14 @@ export function AppraiserAssignmentDetailPage() {
         title={t('appraiser.assignmentDetail.title')}
         description={t('appraiser.assignmentDetail.description')}
       >
-        <p
+        <div
           role="status"
-          className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground"
+          aria-label={t('appraiser.assignmentDetail.loading')}
+          className="space-y-4"
         >
-          {t('appraiser.assignmentDetail.loading')}
-        </p>
+          <div className="skeleton-shimmer h-36 rounded-xl" />
+          <div className="skeleton-shimmer h-48 rounded-xl" />
+        </div>
       </AppraiserPageShell>
     )
   }
@@ -191,45 +406,71 @@ export function AppraiserAssignmentDetailPage() {
   }
 
   const assignment = assignmentQuery.data
+  const isDirect = assignment.sourceType === 'DIRECT_CLAIM'
+  const listing = requestQuery.data?.listing
   const reports = historyQuery.data ?? []
+  const shopExpectedPrice = requestQuery.data?.expectedPrice ?? assignment.expectedPrice ?? null
+  const referencePrice = listing?.referencePrice ?? null
+  const deadline = assignment.requestDeadline ?? requestQuery.data?.deadline ?? null
+  const countdown = deadline ? formatCountdown(deadline, now, t) : ''
+  const effectiveStatus = resolveEffectiveStatus({
+    requestStatus: requestQuery.data?.status,
+    assignmentStatus: assignment.status,
+    latestReportStatus: reports[0]?.status ?? assignment.latestReportStatus,
+  })
   const canCancel = ['ASSIGNED', 'IN_PROGRESS'].includes(assignment.status)
   const canStart = assignment.status === 'ASSIGNED'
   const canSubmitReport = canSubmitAppraisalReport(assignment.status, reports)
 
+  const shopDelta = computePriceDelta(shopExpectedPrice, parsedAssessedValue)
+  const refDelta = computePriceDelta(referencePrice, parsedAssessedValue)
+
   return (
     <AppraiserPageShell
-      title={t('appraiser.assignmentDetail.title')}
-      description={t('appraiser.assignmentDetail.description')}
+      title={listing?.title || assignment.listingTitle || t('appraiser.assignmentDetail.title')}
+      description={isDirect ? undefined : t('appraiser.assignmentDetail.description')}
+      actions={
+        <Button asChild variant="outline" size="sm">
+          <Link to="/appraiser/assignments">{t('appraiser.assignmentDetail.backToList')}</Link>
+        </Button>
+      }
     >
       <div className="space-y-5">
+        <AppraisalLifecycleStepper effectiveStatus={effectiveStatus} perspective="appraiser" />
+
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div>
+            <div className="min-w-0 flex-1 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <AppraiserStatusBadge domain="assignment" status={assignment.status} />
-                <span className="text-xs text-muted-foreground">
-                  {t('appraiser.assignmentDetail.reference', { id: assignment.id })}
+                <AppraiserStatusBadge domain="lifecycle" status={effectiveStatus} />
+                <span className="font-mono text-xs text-muted-foreground">
+                  {formatShortCode(assignment.id)}
                 </span>
+                {!isDirect && (
+                  <span className="text-xs text-muted-foreground">
+                    {t('appraiser.assignmentDetail.requestShortRef', {
+                      code: formatShortCode(assignment.appraisalRequestId),
+                    })}
+                  </span>
+                )}
               </div>
-              <h2 className="mt-3 text-lg font-semibold">
-                {t('appraiser.assignmentDetail.requestReference', {
-                  id: assignment.appraisalRequestId,
-                })}
-              </h2>
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+
+              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <dt className="text-xs text-muted-foreground">
                     {t('appraiser.assignmentDetail.agreedFee')}
                   </dt>
-                  <dd className="mt-1 text-sm font-semibold tabular-nums">
-                    {formatVnd(assignment.agreedFee, i18n.language)}
+                  <dd className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                    {isDirect || Number(assignment.agreedFee) === 0
+                      ? t('appraiser.assignmentDetail.directFreeFee')
+                      : formatVnd(assignment.agreedFee, i18n.language)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">
                     {t('appraiser.assignmentDetail.assignedAt')}
                   </dt>
-                  <dd className="mt-1 text-sm">
+                  <dd className="mt-1 text-sm text-foreground">
                     {formatLocalDate(assignment.assignedAt, i18n.language)}
                   </dd>
                 </div>
@@ -238,331 +479,604 @@ export function AppraiserAssignmentDetailPage() {
                     <dt className="text-xs text-muted-foreground">
                       {t('appraiser.assignmentDetail.startedAt')}
                     </dt>
-                    <dd className="mt-1 text-sm">
+                    <dd className="mt-1 text-sm text-foreground">
                       {formatLocalDate(assignment.startedAt, i18n.language)}
+                    </dd>
+                  </div>
+                )}
+                {deadline && (
+                  <div>
+                    <dt className="text-xs text-muted-foreground">
+                      {t('appraiser.assignmentDetail.deadlineLabel')}
+                    </dt>
+                    <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-foreground">
+                      <Clock3 aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                      <span>{countdown || formatLocalDate(deadline, i18n.language)}</span>
                     </dd>
                   </div>
                 )}
               </dl>
             </div>
-            <div className="flex flex-wrap gap-2">
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               {canStart && (
-                <ConfirmActionButton
-                  label={t('appraiser.assignmentDetail.start')}
-                  title={t('appraiser.assignmentDetail.startConfirmTitle')}
-                  description={t('appraiser.assignmentDetail.startConfirmDescription')}
-                  confirmLabel={t('appraiser.assignmentDetail.start')}
+                <Button
+                  type="button"
                   disabled={startMutation.isPending || cancelMutation.isPending}
-                  onConfirm={startAssignment}
-                />
+                  onClick={() => void handleStartAssignment()}
+                >
+                  {t('appraiser.assignmentDetail.start')}
+                </Button>
+              )}
+              {assignment.conversationId && (
+                <Button asChild variant="outline">
+                  <Link to={`/chat/${encodeURIComponent(assignment.conversationId)}`}>
+                    <MessageCircle aria-hidden="true" className="size-4" />
+                    <span>{t('appraiser.assignmentDetail.messageSeller')}</span>
+                  </Link>
+                </Button>
               )}
               {canCancel && (
-                <ConfirmActionButton
-                  label={t('appraiser.assignmentDetail.cancel')}
-                  title={t('appraiser.assignmentDetail.cancelConfirmTitle')}
-                  description={t('appraiser.assignmentDetail.cancelConfirmDescription')}
-                  confirmLabel={t('appraiser.assignmentDetail.cancel')}
-                  variant="outline"
-                  disabled={cancelMutation.isPending || startMutation.isPending}
-                  onConfirm={cancelAssignment}
+                <AppraisalActionMenu
+                  items={[
+                    {
+                      label: t('appraiser.assignmentDetail.cancel'),
+                      destructive: true,
+                      disabled: cancelMutation.isPending || startMutation.isPending,
+                      onSelect: () => void handleCancelAssignment(),
+                    },
+                  ]}
                 />
               )}
             </div>
           </div>
-          {assignment.conversationId && (
-            <p className="mt-5 flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">
-              <MessageCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              {t('appraiser.assignmentDetail.chatUnavailable')}
-            </p>
-          )}
         </section>
 
-        {actionMessage && (
-          <p role="status" className="rounded-lg bg-success/10 px-4 py-3 text-sm text-success">
-            {t(actionMessage)}
-          </p>
+        {listing && (
+          <AppraisalListingPreview
+            listing={listing}
+            expectedPrice={shopExpectedPrice}
+            showTitle={!isDirect}
+          />
         )}
+        {isDirect && requestQuery.isError && (
+          <ErrorState
+            title={t('appraiser.requestDetail.errorTitle')}
+            description={t('appraiser.requestDetail.errorDescription')}
+            onRetry={() => void requestQuery.refetch()}
+            isRetrying={requestQuery.isFetching}
+          />
+        )}
+
         {actionError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive"
-          >
+          <p role="alert" className="appraisal-notice appraisal-notice-error">
             {t(actionError)}
           </p>
         )}
 
-        <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {t('appraiser.assignmentDetail.reportHistoryTitle')}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t('appraiser.assignmentDetail.reportHistoryDescription')}
-            </p>
-          </div>
-          {historyQuery.isPending ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              {t('appraiser.assignmentDetail.loadingHistory')}
-            </p>
-          ) : historyQuery.isError ? (
-            historyQuery.error?.status === 403 ? (
-              <ForbiddenState />
-            ) : (
-              <ErrorState
-                title={t('appraiser.assignmentDetail.historyErrorTitle')}
-                description={t('appraiser.assignmentDetail.historyErrorDescription')}
-                onRetry={() => void historyQuery.refetch()}
-                isRetrying={historyQuery.isFetching}
+        {effectiveStatus === 'AWAITING_REVIEW' && (
+          <p className="appraisal-notice appraisal-notice-warning">
+            {t('appraiser.assignmentDetail.awaitingShop')}
+          </p>
+        )}
+
+        {(!canSubmitReport || !historyQuery.isSuccess || reports.length > 0) && (
+          <section className="space-y-4 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold">
+                {t('appraiser.assignmentDetail.reportHistoryTitle')}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t('appraiser.assignmentDetail.reportHistoryDescription')}
+              </p>
+            </div>
+            {historyQuery.isPending ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t('appraiser.assignmentDetail.loadingHistory')}
+              </p>
+            ) : historyQuery.isError ? (
+              historyQuery.error?.status === 403 ? (
+                <ForbiddenState />
+              ) : (
+                <ErrorState
+                  title={t('appraiser.assignmentDetail.historyErrorTitle')}
+                  description={t('appraiser.assignmentDetail.historyErrorDescription')}
+                  onRetry={() => void historyQuery.refetch()}
+                  isRetrying={historyQuery.isFetching}
+                />
+              )
+            ) : reports.length === 0 ? (
+              <EmptyState
+                title={t('appraiser.assignmentDetail.noReportsTitle')}
+                description={t('appraiser.assignmentDetail.noReportsDescription')}
               />
-            )
-          ) : reports.length === 0 ? (
-            <EmptyState
-              title={t('appraiser.assignmentDetail.noReportsTitle')}
-              description={t('appraiser.assignmentDetail.noReportsDescription')}
-            />
-          ) : (
-            <div className="space-y-3">
-              {reports.map((report) => (
-                <article key={report.id} className="rounded-lg border border-border p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <AppraiserStatusBadge domain="report" status={report.status} />
-                    <span className="text-xs text-muted-foreground">
-                      {t('appraiser.assignmentDetail.revision', { number: report.revisionNumber })}
-                    </span>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {formatLocalDate(report.submittedAt, i18n.language)}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm font-semibold tabular-nums">
-                    {formatVnd(report.assessedValue, i18n.language)}
-                  </p>
-                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{report.description}</p>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <h3 className="text-xs font-semibold text-muted-foreground">
-                        {t('appraiser.assignmentDetail.conditionAssessment')}
-                      </h3>
-                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6">
-                        {report.conditionAssessment}
+            ) : (
+              <div className="space-y-4">
+                {reports.map((report) => {
+                  const { cleanDescription, captions } = extractEvidenceCaptions(report.description)
+                  return (
+                    <article
+                      key={report.id}
+                      className="space-y-4 rounded-xl border border-border p-4"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AppraiserStatusBadge domain="report" status={report.status} />
+                        <span className="text-xs text-muted-foreground">
+                          {t('appraiser.assignmentDetail.revision', {
+                            number: report.revisionNumber,
+                          })}
+                        </span>
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {formatLocalDate(report.submittedAt, i18n.language)}
+                        </span>
+                      </div>
+
+                      <p className="text-lg font-semibold text-foreground tabular-nums">
+                        {formatVnd(report.assessedValue, i18n.language)}
                       </p>
-                    </div>
-                    {report.rejectionReason && (
-                      <div className="rounded-lg bg-warning/10 p-3">
-                        <h3 className="text-xs font-semibold text-warning">
-                          {t('appraiser.assignmentDetail.rejectionReason')}
+
+                      <div>
+                        <h3 className="text-xs font-semibold text-muted-foreground">
+                          {t('appraiser.assignmentDetail.summaryLabel')}
                         </h3>
-                        <p className="mt-1 whitespace-pre-wrap text-sm leading-6">
-                          {report.rejectionReason}
+                        <p className="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-foreground">
+                          {cleanDescription}
                         </p>
                       </div>
-                    )}
-                  </div>
-                  {(report.imageUrls?.length > 0 || report.documentUrls?.length > 0) && (
-                    <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-                      {[
-                        ['imageUrls', report.imageUrls, Image],
-                        ['documentUrls', report.documentUrls, FileText],
-                      ].map(
-                        ([key, urls, Icon]) =>
-                          urls?.length > 0 && (
-                            <div key={key}>
-                              <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                                <Icon aria-hidden="true" className="size-4" />
-                                {t(`appraiser.assignmentDetail.${key}`)}
-                              </h3>
-                              <ul className="mt-2 space-y-1.5 text-sm">
-                                {urls.map((url) => {
-                                  const href = normalizeFileUrl(url)
-                                  return (
-                                    <li key={url} className="break-all">
-                                      {href ? (
-                                        <a
-                                          href={href}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="underline underline-offset-4"
-                                        >
-                                          {url}
-                                        </a>
-                                      ) : (
-                                        <span className="text-muted-foreground">
-                                          {t('appraiser.assignmentDetail.invalidEvidence')}
-                                        </span>
-                                      )}
-                                    </li>
-                                  )
-                                })}
-                              </ul>
-                            </div>
-                          ),
+
+                      <StructuredAssessmentView conditionAssessment={report.conditionAssessment} />
+
+                      {report.rejectionReason && (
+                        <div className="appraisal-notice appraisal-notice-error">
+                          <h3 className="text-xs font-semibold">
+                            {t('appraiser.assignmentDetail.rejectionReason')}
+                          </h3>
+                          <p className="mt-1 text-sm leading-6 whitespace-pre-wrap">
+                            {report.rejectionReason}
+                          </p>
+                        </div>
                       )}
-                    </div>
-                  )}
-                  {report.media?.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
-                      {report.media.map(
-                        (media) =>
-                          media.viewUrl && (
-                            <a
-                              key={media.fileId}
-                              href={normalizeFileUrl(media.viewUrl)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="break-all text-sm underline"
-                            >
-                              {media.originalFilename ??
-                                t('appraiser.assignmentDetail.mediaEvidence')}
-                            </a>
-                          ),
-                      )}
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+
+                      <EvidenceGallery
+                        media={report.media}
+                        imageUrls={report.imageUrls}
+                        documentUrls={report.documentUrls}
+                        captions={captions}
+                      />
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+        )}
 
         {canSubmitReport && historyQuery.isSuccess && (
           <form
             noValidate
             aria-busy={submitMutation.isPending || isUploadingEvidence}
-            onSubmit={handleSubmit(submitReport)}
-            className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6"
+            onSubmit={handleSubmit(handleValidatedSubmit)}
+            className="space-y-6 rounded-xl border border-border bg-card p-5 sm:p-6"
           >
-            <div>
-              <h2 className="text-lg font-semibold">
-                {t('appraiser.assignmentDetail.submitReportTitle')}
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                {t('appraiser.assignmentDetail.submitReportHint')}
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {t('appraiser.assignmentDetail.submitReportTitle')}
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {t('appraiser.assignmentDetail.submitReportHint')}
+                </p>
+              </div>
+              {draftSavedAt && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-1 text-xs text-muted-foreground">
+                  <Save aria-hidden="true" className="size-3.5" />
+                  {t('appraiser.assignmentDetail.draftSavedAt', { time: draftSavedAt })}
+                </span>
+              )}
             </div>
-            {formState.isDirty && (
-              <p className="flex items-start gap-2 rounded-lg bg-warning/10 px-3 py-2 text-xs leading-5 text-warning">
-                <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                {t('appraiser.assignmentDetail.noDraftWarning')}
-              </p>
-            )}
+
+            <div className="flex gap-1.5 overflow-x-auto sm:hidden" role="tablist">
+              {MOBILE_STEPS.map((stepKey, idx) => (
+                <button
+                  key={stepKey}
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileStep === stepKey}
+                  onClick={() => setMobileStep(stepKey)}
+                  className={cn(
+                    'min-h-9 shrink-0 rounded-full border px-3 text-xs font-medium',
+                    mobileStep === stepKey
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-surface-subtle text-muted-foreground',
+                  )}
+                >
+                  {idx + 1}. {t(`appraiser.assignmentDetail.steps.${stepKey}`)}
+                </button>
+              ))}
+            </div>
+
             {evidenceError && (
               <p role="alert" className="text-sm text-destructive">
                 {t(evidenceError)}
               </p>
             )}
-            <label className="grid gap-2 text-sm font-medium" htmlFor="report-description">
-              {t('appraiser.assignmentDetail.description')}
-              <textarea
-                id="report-description"
-                rows={5}
-                maxLength={5000}
-                aria-invalid={Boolean(formState.errors.description)}
-                className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                {...register('description')}
-              />
-              {formState.errors.description && (
-                <span role="alert" className="font-normal text-destructive">
-                  {t(formState.errors.description.message)}
-                </span>
-              )}
-            </label>
-            <label className="grid gap-2 text-sm font-medium" htmlFor="report-condition">
-              {t('appraiser.assignmentDetail.conditionAssessment')}
-              <textarea
-                id="report-condition"
-                rows={5}
-                maxLength={5000}
-                aria-invalid={Boolean(formState.errors.conditionAssessment)}
-                className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                {...register('conditionAssessment')}
-              />
-              {formState.errors.conditionAssessment && (
-                <span role="alert" className="font-normal text-destructive">
-                  {t(formState.errors.conditionAssessment.message)}
-                </span>
-              )}
-            </label>
-            <label className="grid max-w-sm gap-2 text-sm font-medium" htmlFor="report-value">
-              {t('appraiser.assignmentDetail.assessedValue')}
-              <input
-                id="report-value"
-                type="number"
-                min="0.01"
-                step="0.01"
-                aria-invalid={Boolean(formState.errors.assessedValue)}
-                className="min-h-11 rounded-lg border border-input bg-background px-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                {...register('assessedValue')}
-              />
-              {formState.errors.assessedValue && (
-                <span role="alert" className="font-normal text-destructive">
-                  {t(formState.errors.assessedValue.message)}
-                </span>
-              )}
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-2 text-sm font-medium" htmlFor="report-images">
-                {t('appraiser.assignmentDetail.imageUrls')}
+
+            <div className={cn('space-y-5', mobileStep !== 'pricing' && 'hidden sm:block')}>
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground">
+                  {t('appraiser.assignmentDetail.outcomeLabel')}
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {OUTCOME_OPTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      aria-pressed={outcome === opt}
+                      onClick={() => {
+                        setOutcome(opt)
+                        if (opt === 'AGREE_PRICE' && shopExpectedPrice > 0) {
+                          setAssessedDisplay(formatVndInput(String(Math.round(shopExpectedPrice))))
+                          setOutlierConfirmed(false)
+                          setOutlierError(false)
+                        }
+                      }}
+                      className={cn(
+                        'flex flex-col items-start gap-1 rounded-xl border p-3.5 text-left transition-colors',
+                        outcome === opt
+                          ? 'border-foreground bg-surface-subtle ring-1 ring-foreground'
+                          : 'border-border bg-card hover:bg-surface-subtle',
+                      )}
+                    >
+                      <span className="text-sm font-semibold text-foreground">
+                        {t(`appraiser.assignmentDetail.outcomes.${opt}`)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {t(`appraiser.assignmentDetail.outcomesDesc.${opt}`)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="grid max-w-md gap-1.5 text-sm font-medium" htmlFor="report-value">
+                  <span>{t('appraiser.assignmentDetail.assessedValue')}</span>
+                  <div className="relative flex items-center">
+                    <input
+                      id="report-value"
+                      type="text"
+                      inputMode="numeric"
+                      value={assessedDisplay}
+                      onChange={(event) => {
+                        setAssessedDisplay(formatVndInput(event.target.value))
+                        setOutlierConfirmed(false)
+                        setOutlierError(false)
+                      }}
+                      placeholder="13.444.444"
+                      aria-invalid={Boolean(formState.errors.assessedValue)}
+                      className="min-h-11 w-full rounded-lg border border-input bg-background pr-10 pl-3 font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                    <span className="pointer-events-none absolute right-3 text-xs font-medium text-muted-foreground">
+                      đ
+                    </span>
+                  </div>
+                </label>
+
+                {formState.errors.assessedValue && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {t(formState.errors.assessedValue.message)}
+                  </p>
+                )}
+
+                {parsedAssessedValue > 0 && (shopDelta || refDelta) && (
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    {shopDelta && (
+                      <span className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 tabular-nums">
+                        {t('appraiser.assignmentDetail.vsShopPrice')}:{' '}
+                        <strong
+                          className={cn(
+                            shopDelta.severity === 'extreme'
+                              ? 'text-destructive'
+                              : shopDelta.severity === 'warning'
+                                ? 'text-warning'
+                                : 'text-foreground',
+                          )}
+                        >
+                          {shopDelta.roundedPercent > 0
+                            ? `+${shopDelta.roundedPercent}%`
+                            : `${shopDelta.roundedPercent}%`}
+                        </strong>
+                      </span>
+                    )}
+                    {refDelta && (
+                      <span className="rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 tabular-nums">
+                        {t('appraiser.assignmentDetail.vsReferencePrice')}:{' '}
+                        <strong>
+                          {refDelta.roundedPercent > 0
+                            ? `+${refDelta.roundedPercent}%`
+                            : `${refDelta.roundedPercent}%`}
+                        </strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {shopDelta &&
+                  (shopDelta.severity === 'warning' || shopDelta.severity === 'extreme') && (
+                    <div
+                      role="alert"
+                      className={cn(
+                        'appraisal-notice space-y-2',
+                        shopDelta.severity === 'extreme'
+                          ? 'appraisal-notice-error'
+                          : 'appraisal-notice-warning',
+                      )}
+                    >
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle
+                          aria-hidden="true"
+                          className="mt-0.5 size-4 shrink-0 text-warning"
+                        />
+                        <p className="text-xs leading-5">
+                          {t('appraiser.assignmentDetail.outlierWarning', {
+                            percent:
+                              shopDelta.roundedPercent > 0
+                                ? `+${shopDelta.roundedPercent}%`
+                                : `${shopDelta.roundedPercent}%`,
+                            shopPrice: formatVnd(shopExpectedPrice, i18n.language),
+                            proposedPrice: formatVnd(parsedAssessedValue, i18n.language),
+                          })}
+                        </p>
+                      </div>
+                      {shopDelta.severity === 'extreme' && (
+                        <label className="flex cursor-pointer items-start gap-2 text-xs font-medium text-foreground">
+                          <input
+                            type="checkbox"
+                            checked={outlierConfirmed}
+                            onChange={(event) => {
+                              setOutlierConfirmed(event.target.checked)
+                              setOutlierError(false)
+                            }}
+                            className="mt-0.5 size-4 rounded border-input"
+                          />
+                          <span>{t('appraiser.assignmentDetail.outlierConfirmCheckbox')}</span>
+                        </label>
+                      )}
+                      {outlierError && (
+                        <p className="text-xs font-semibold text-destructive">
+                          {t('appraiser.assignmentDetail.outlierConfirmRequired')}
+                        </p>
+                      )}
+                    </div>
+                  )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-sm font-medium" htmlFor="report-description">
+                    {t('appraiser.assignmentDetail.summaryLabel')}
+                  </label>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {descriptionValue.length}/5.000
+                  </span>
+                </div>
                 <textarea
-                  id="report-images"
-                  rows={3}
-                  placeholder={t('appraiser.assignmentDetail.urlPlaceholder')}
+                  id="report-description"
+                  rows={4}
+                  maxLength={5000}
+                  placeholder={t('appraiser.assignmentDetail.summaryPlaceholder')}
+                  aria-invalid={Boolean(formState.errors.description)}
                   className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  {...register('imageUrls')}
+                  {...register('description')}
                 />
-              </label>
-              <label className="grid gap-2 text-sm font-medium" htmlFor="report-documents">
-                {t('appraiser.assignmentDetail.documentUrls')}
+                {formState.errors.description && (
+                  <span role="alert" className="text-xs font-normal text-destructive">
+                    {t(formState.errors.description.message)}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                'space-y-5 border-t border-border pt-5',
+                mobileStep !== 'condition' && 'hidden sm:block',
+              )}
+            >
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t('appraiser.assignmentDetail.conditionAssessment')}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t('appraiser.checklist.helper')}
+                </p>
+              </div>
+
+              <div className="appraisal-checklist-grid">
+                {CHECKLIST_ITEMS.map((itemKey) => {
+                  const current = checklist[itemKey] ?? { rating: 'GOOD', note: '' }
+                  return (
+                    <div key={itemKey} className="appraisal-checklist-item space-y-2">
+                      <span className="block text-xs font-semibold text-foreground">
+                        {t(`appraiser.checklist.items.${itemKey}`)}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {CHECKLIST_RATINGS.map((ratingKey) => {
+                          const active = current.rating === ratingKey
+                          return (
+                            <button
+                              key={ratingKey}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                setChecklist((prev) => ({
+                                  ...prev,
+                                  [itemKey]: { ...current, rating: ratingKey },
+                                }))
+                              }
+                              className={cn(
+                                'rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
+                                active
+                                  ? 'border-foreground bg-foreground text-background'
+                                  : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                              )}
+                            >
+                              {t(`appraiser.checklist.ratings.${ratingKey}`)}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={current.note}
+                        placeholder={t('appraiser.checklist.notePlaceholder')}
+                        onChange={(event) =>
+                          setChecklist((prev) => ({
+                            ...prev,
+                            [itemKey]: { ...current, note: event.target.value },
+                          }))
+                        }
+                        className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {t('appraiser.checklist.rationalesTitle')}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {RATIONALE_TAGS.map((tag) => {
+                    const selected = rationales.includes(tag)
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setRationales((prev) =>
+                            prev.includes(tag)
+                              ? prev.filter((item) => item !== tag)
+                              : [...prev, tag],
+                          )
+                        }
+                        className={cn(
+                          'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                          selected
+                            ? 'border-foreground bg-foreground text-background'
+                            : 'border-border bg-surface-subtle text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {t(`appraiser.checklist.rationales.${tag}`)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <label className="grid gap-1.5 text-sm font-medium">
+                <span>{t('appraiser.checklist.extraNotesLabel')}</span>
                 <textarea
-                  id="report-documents"
-                  rows={3}
-                  placeholder={t('appraiser.assignmentDetail.urlPlaceholder')}
-                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  {...register('documentUrls')}
+                  rows={2}
+                  maxLength={1000}
+                  value={extraNotes}
+                  onChange={(event) => setExtraNotes(event.target.value)}
+                  placeholder={t('appraiser.checklist.extraNotesPlaceholder')}
+                  className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </label>
             </div>
-            <label className="grid gap-2 text-sm font-medium" htmlFor="report-evidence-files">
-              {t('appraiser.assignmentDetail.uploadEvidence')}
-              <input
-                id="report-evidence-files"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                disabled={submitMutation.isPending || isUploadingEvidence}
-                onChange={(event) => {
-                  setEvidenceFiles(Array.from(event.target.files ?? []))
+
+            <div
+              className={cn(
+                'space-y-5 border-t border-border pt-5',
+                mobileStep !== 'evidence' && 'hidden sm:block',
+              )}
+            >
+              <EvidenceDropzone
+                items={evidenceItems}
+                onChange={(next) => {
+                  setEvidenceItems(next)
                   setEvidenceError('')
                 }}
-                className="min-h-11 rounded-lg border border-input bg-background p-2 text-sm"
+                disabled={submitMutation.isPending || isUploadingEvidence}
               />
-              {evidenceFiles.length > 0 && (
-                <span className="text-xs text-muted-foreground">
-                  {t('appraiser.assignmentDetail.selectedEvidence', {
-                    count: evidenceFiles.length,
-                    names: evidenceFiles.map((file) => file.name).join(', '),
-                  })}
-                </span>
+
+              {showPreview && (
+                <section
+                  aria-label={t('appraiser.assignmentDetail.previewTitleReport')}
+                  className="space-y-4 rounded-xl border border-info/30 bg-surface-subtle p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                      <CheckCircle2 aria-hidden="true" className="size-4 text-info" />
+                      <span>{t('appraiser.assignmentDetail.previewTitleReport')}</span>
+                    </h3>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowPreview(false)}
+                    >
+                      {t('actions.close')}
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+                    {shopExpectedPrice != null && (
+                      <>
+                        <span className="text-muted-foreground">
+                          {formatVnd(shopExpectedPrice, i18n.language)}
+                        </span>
+                        <ArrowRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                      </>
+                    )}
+                    <span className="text-base font-semibold text-foreground">
+                      {parsedAssessedValue > 0
+                        ? formatVnd(parsedAssessedValue, i18n.language)
+                        : '—'}
+                    </span>
+                  </div>
+                  {descriptionValue && (
+                    <p className="text-sm leading-6 whitespace-pre-wrap text-foreground">
+                      {descriptionValue}
+                    </p>
+                  )}
+                  <StructuredAssessmentView conditionAssessment={serializedCondition} />
+                </section>
               )}
-            </label>
-            <p className="text-xs leading-5 text-muted-foreground">
-              {t('appraiser.assignmentDetail.evidenceNotice')}
-            </p>
-            <Button
-              type="submit"
-              disabled={submitMutation.isPending || isUploadingEvidence}
-              className="min-h-11 justify-self-start"
-            >
-              {isUploadingEvidence
-                ? t('appraiser.assignmentDetail.uploadingEvidence')
-                : submitMutation.isPending
-                  ? t('appraiser.assignmentDetail.submitting')
-                  : t('appraiser.assignmentDetail.submitReport')}
-            </Button>
+            </div>
+
+            <div className="appraisal-sticky-bar">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowPreview((current) => !current)}
+              >
+                <Eye aria-hidden="true" className="size-4" />
+                <span>{t('appraiser.assignmentDetail.previewReport')}</span>
+              </Button>
+
+              <Button
+                type="submit"
+                disabled={submitMutation.isPending || isUploadingEvidence}
+                className="min-h-11"
+              >
+                {isUploadingEvidence
+                  ? t('appraiser.assignmentDetail.uploadingEvidence')
+                  : submitMutation.isPending
+                    ? t('appraiser.assignmentDetail.submitting')
+                    : t('appraiser.assignmentDetail.submitReport')}
+              </Button>
+            </div>
           </form>
         )}
 
         {assignment.status === 'IN_PROGRESS' &&
           reports.filter((report) => report.status === 'REJECTED').length >= 3 && (
-            <p role="status" className="rounded-lg bg-warning/10 p-4 text-sm text-warning">
+            <p role="status" className="appraisal-notice">
               {t('appraiser.assignmentDetail.rejectionLimit')}
             </p>
           )}

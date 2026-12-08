@@ -52,7 +52,11 @@ export function OrderItems({ items = [], maxVisible, linkProducts = false }) {
                 )}
                 <p className="text-xs text-muted-foreground">
                   {t('orders.quantity', { count: item.quantity })} · {t('orders.unitPrice')}{' '}
-                  <ProductPrice value={item.unitPrice} className="font-medium text-foreground" />
+                  <ProductPrice
+                    value={item.unitPrice}
+                    maximumFractionDigits={0}
+                    className="font-medium text-foreground"
+                  />
                 </p>
               </div>
             </li>

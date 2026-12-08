@@ -87,7 +87,11 @@ export function ChatPinnedOfferBar({ offerId, userId }) {
             {offer.productTitle || t('offers.productRef', { id: offer.productId.slice(0, 8) })}
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-2">
-            <ProductPrice value={offer.price} className="text-xs font-bold text-foreground" />
+            <ProductPrice
+              value={offer.price}
+              maximumFractionDigits={0}
+              className="text-xs font-bold text-foreground"
+            />
             <span
               className={
                 offer.status === 'ACCEPTED'

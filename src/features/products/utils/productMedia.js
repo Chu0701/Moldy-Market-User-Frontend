@@ -10,8 +10,6 @@ export function getProductMediaUrls(product) {
 
   if (mediaUrls.length) return mediaUrls
   return Array.isArray(product?.images)
-    ? product.images
-        .map(normalizeFileUrl)
-        .filter((url) => typeof url === 'string' && url)
+    ? product.images.map(normalizeFileUrl).filter((url) => typeof url === 'string' && url)
     : []
 }

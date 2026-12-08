@@ -12,11 +12,13 @@ import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { useToast } from '@/components/feedback/toastContext'
 import { Button } from '@/components/ui/button'
 import { ProductSkeleton } from '@/features/marketplace/components/ProductSkeleton'
+import { useConfirmProductDelete } from '@/features/products/hooks/useConfirmProductDelete'
 import { useMyProducts } from '@/features/products/hooks/useMyProducts'
+import { useProductVisibility } from '@/features/products/hooks/useProductVisibility'
 import { productKeys } from '@/features/products/hooks/useProductSearch'
 import { getProductMediaUrls } from '@/features/products/utils/productMedia'
 import { cn } from '@/lib/utils'
-import { changeProductStatus, deleteProduct } from '@/services/products/productService'
+import { deleteProduct } from '@/services/products/productService'
 
 const conditionKeys = {
   NEW: 'products.conditions.new',
@@ -28,36 +30,14 @@ const conditionKeys = {
 export function MyProductsPage({ store = false } = {}) {
   const { t, i18n } = useTranslation()
   const { pushToast } = useToast()
+  const confirmDelete = useConfirmProductDelete()
   const queryClient = useQueryClient()
   const { query, changePage, isStaff, staffQuery, forbidden } = useMyProducts({ store })
   const [statusTab, setStatusTab] = useState('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const result = query.data
 
-  const visibilityMutation = useMutation({
-    mutationFn: ({ productId, nextStatus }) =>
-      changeProductStatus({ productId, status: nextStatus }),
-    onSuccess: async (_, { productId, nextStatus }) => {
-      pushToast(
-        t(
-          nextStatus === 'HIDDEN'
-            ? 'products.visibility.hiddenToast'
-            : 'products.visibility.shownToast',
-        ),
-        'success',
-      )
-      void queryClient.invalidateQueries({ queryKey: ['products', 'search'] })
-      void queryClient.invalidateQueries({ queryKey: ['products', 'store-mine'] })
-      void queryClient.invalidateQueries({ queryKey: ['products', 'mine'] })
-      await queryClient.invalidateQueries({ queryKey: productKeys.detail(productId), exact: true })
-    },
-    onError: (error) => {
-      let key = 'products.visibility.submitError'
-      if (error?.code === 'PRODUCT_STATUS_LOCKED') key = 'products.visibility.locked'
-      else if (error?.status === 403) key = 'feedback.forbiddenMessage'
-      pushToast(t(key), 'error')
-    },
-  })
+  const visibilityMutation = useProductVisibility({ toastErrors: true })
 
   const deleteMutation = useMutation({
     mutationFn: ({ productId }) => deleteProduct({ productId }),
@@ -67,12 +47,6 @@ export function MyProductsPage({ store = false } = {}) {
       void queryClient.invalidateQueries({ queryKey: ['products', 'store-mine'] })
       void queryClient.invalidateQueries({ queryKey: ['products', 'mine'] })
       await queryClient.invalidateQueries({ queryKey: productKeys.detail(productId), exact: true })
-    },
-    onError: (error) => {
-      pushToast(
-        t(error?.status === 403 ? 'feedback.forbiddenMessage' : 'products.delete.submitError'),
-        'error',
-      )
     },
   })
 
@@ -93,12 +67,12 @@ export function MyProductsPage({ store = false } = {}) {
   }
 
   const allItems = result?.items ?? []
-  const activeCount = allItems.filter((item) => item.status !== 'HIDDEN').length
+  const activeCount = allItems.filter((item) => item.status === 'ACTIVE').length
   const hiddenCount = allItems.filter((item) => item.status === 'HIDDEN').length
+  const pendingCount = allItems.filter((item) => item.status === 'PENDING_APPRAISAL').length
   const normalizedSearch = searchTerm.trim().toLowerCase()
   const filteredItems = allItems.filter((item) => {
-    if (statusTab === 'ACTIVE' && item.status === 'HIDDEN') return false
-    if (statusTab === 'HIDDEN' && item.status !== 'HIDDEN') return false
+    if (statusTab !== 'ALL' && item.status !== statusTab) return false
     if (!normalizedSearch) return true
     return item.title?.toLowerCase().includes(normalizedSearch)
   })
@@ -107,6 +81,11 @@ export function MyProductsPage({ store = false } = {}) {
     { key: 'ALL', label: t('products.mine.tabs.all'), count: allItems.length },
     { key: 'ACTIVE', label: t('products.statuses.active'), count: activeCount },
     { key: 'HIDDEN', label: t('products.statuses.hidden'), count: hiddenCount },
+    {
+      key: 'PENDING_APPRAISAL',
+      label: t('products.statuses.pendingAppraisal'),
+      count: pendingCount,
+    },
   ]
 
   let content
@@ -198,7 +177,7 @@ export function MyProductsPage({ store = false } = {}) {
             {/* Desktop table header — fixed columns + sole flexible Product column, zero horizontal scroll */}
             <div
               aria-hidden="true"
-              className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase lg:grid lg:grid-cols-[minmax(0,1fr)_116px_104px_104px_108px] lg:items-center lg:gap-x-3"
+              className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_116px_104px_104px_108px] lg:items-center lg:gap-x-3"
             >
               <span className="pr-3 whitespace-nowrap">{t('storeOrders.columns.product')}</span>
               <span className="pr-2 text-right whitespace-nowrap">
@@ -215,8 +194,13 @@ export function MyProductsPage({ store = false } = {}) {
             >
               {filteredItems.map((product) => {
                 const isHidden = product.status === 'HIDDEN'
+                const isPendingAppraisal = product.status === 'PENDING_APPRAISAL'
                 const statusLabel = t(
-                  isHidden ? 'products.statuses.hidden' : 'products.statuses.active',
+                  isPendingAppraisal
+                    ? 'products.statuses.pendingAppraisal'
+                    : isHidden
+                      ? 'products.statuses.hidden'
+                      : 'products.statuses.active',
                 )
                 const conditionLabel = t(
                   conditionKeys[product.condition] ?? 'products.conditions.unknown',
@@ -279,6 +263,7 @@ export function MyProductsPage({ store = false } = {}) {
                         <div className="order-2 flex items-center lg:justify-end lg:pr-2">
                           <ProductPrice
                             value={product.price}
+                            maximumFractionDigits={0}
                             className="text-sm font-bold whitespace-nowrap text-foreground tabular-nums"
                           />
                         </div>
@@ -295,7 +280,7 @@ export function MyProductsPage({ store = false } = {}) {
                           <span
                             className={cn(
                               'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-                              isHidden
+                              isHidden || isPendingAppraisal
                                 ? 'border-border bg-muted/60 text-muted-foreground'
                                 : 'border-emerald-200/80 bg-emerald-50/70 text-emerald-700',
                             )}
@@ -304,7 +289,9 @@ export function MyProductsPage({ store = false } = {}) {
                               aria-hidden="true"
                               className={cn(
                                 'size-1.5 rounded-full',
-                                isHidden ? 'bg-muted-foreground/60' : 'bg-emerald-500',
+                                isHidden || isPendingAppraisal
+                                  ? 'bg-muted-foreground/60'
+                                  : 'bg-emerald-500',
                               )}
                             />
                             <span>{statusLabel}</span>
@@ -313,63 +300,76 @@ export function MyProductsPage({ store = false } = {}) {
 
                         {/* Col 5: Compact icon actions */}
                         <div className="order-4 col-span-2 flex items-center justify-end gap-1 border-t border-border/60 pt-2 lg:order-5 lg:col-span-1 lg:border-t-0 lg:pt-0">
-                          <Button
-                            asChild
-                            variant="ghost"
-                            size="sm"
-                            className="size-8 p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
-                          >
-                            <Link
-                              to={editPath}
-                              aria-label={t('products.edit.title')}
-                              title={t('products.edit.title')}
-                            >
-                              <Pencil aria-hidden="true" className="size-4" />
-                            </Link>
-                          </Button>
+                          {isPendingAppraisal ? (
+                            <Button asChild size="sm" variant="ghost">
+                              <Link to="/appraisals">{t('products.statuses.trackAppraisal')}</Link>
+                            </Button>
+                          ) : (
+                            <>
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="sm"
+                                className="size-8 p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                              >
+                                <Link
+                                  to={editPath}
+                                  aria-label={t('products.edit.title')}
+                                  title={t('products.edit.title')}
+                                >
+                                  <Pencil aria-hidden="true" className="size-4" />
+                                </Link>
+                              </Button>
 
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={rowBusy}
-                            className="size-8 p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            aria-label={t(
-                              isHidden ? 'products.visibility.show' : 'products.visibility.hide',
-                            )}
-                            title={t(
-                              isHidden ? 'products.visibility.show' : 'products.visibility.hide',
-                            )}
-                            onClick={() =>
-                              visibilityMutation.mutate({
-                                productId: product.id,
-                                nextStatus: isHidden ? 'ACTIVE' : 'HIDDEN',
-                              })
-                            }
-                          >
-                            {isHidden ? (
-                              <Eye aria-hidden="true" className="size-4" />
-                            ) : (
-                              <EyeOff aria-hidden="true" className="size-4" />
-                            )}
-                          </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={rowBusy}
+                                className="size-8 p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                aria-label={t(
+                                  isHidden
+                                    ? 'products.visibility.show'
+                                    : 'products.visibility.hide',
+                                )}
+                                title={t(
+                                  isHidden
+                                    ? 'products.visibility.show'
+                                    : 'products.visibility.hide',
+                                )}
+                                onClick={() =>
+                                  visibilityMutation.mutate({
+                                    productId: product.id,
+                                    from: product.status,
+                                    nextStatus: isHidden ? 'ACTIVE' : 'HIDDEN',
+                                  })
+                                }
+                              >
+                                {isHidden ? (
+                                  <Eye aria-hidden="true" className="size-4" />
+                                ) : (
+                                  <EyeOff aria-hidden="true" className="size-4" />
+                                )}
+                              </Button>
 
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={rowBusy}
-                            className="size-8 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                            aria-label={t('products.delete.action')}
-                            title={t('products.delete.action')}
-                            onClick={() => {
-                              if (window.confirm(t('products.delete.confirm'))) {
-                                deleteMutation.mutate({ productId: product.id })
-                              }
-                            }}
-                          >
-                            <Trash2 aria-hidden="true" className="size-4" />
-                          </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={rowBusy}
+                                className="size-8 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                aria-label={t('products.delete.action')}
+                                title={t('products.delete.action')}
+                                onClick={() =>
+                                  void confirmDelete(product.title, () =>
+                                    deleteMutation.mutateAsync({ productId: product.id }),
+                                  )
+                                }
+                              >
+                                <Trash2 aria-hidden="true" className="size-4" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
                     </article>

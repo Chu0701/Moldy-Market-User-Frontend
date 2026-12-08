@@ -102,13 +102,20 @@ export function CheckoutPage() {
 
   if (!validSelection || selectedItems.length !== requestedIds.length) {
     return (
-      <section className="checkout-page">
-        <h1>{t('checkout.title')}</h1>
+      <section className="checkout-page" aria-labelledby="checkout-empty-title">
+        <div className="grid gap-2">
+          <div>{backLink}</div>
+          <h1
+            id="checkout-empty-title"
+            className="scroll-mt-24 text-2xl font-semibold tracking-tight sm:text-3xl"
+          >
+            {t('checkout.title')}
+          </h1>
+        </div>
         <EmptyState
           title={t('checkout.selectionTitle')}
           description={t('checkout.selectionDescription')}
         />
-        {backLink}
       </section>
     )
   }
@@ -123,15 +130,22 @@ export function CheckoutPage() {
     )
   ) {
     return (
-      <section className="checkout-page">
-        <h1>{t('checkout.title')}</h1>
+      <section className="checkout-page" aria-labelledby="checkout-unavailable-title">
+        <div className="grid gap-2">
+          <div>{backLink}</div>
+          <h1
+            id="checkout-unavailable-title"
+            className="scroll-mt-24 text-2xl font-semibold tracking-tight sm:text-3xl"
+          >
+            {t('checkout.title')}
+          </h1>
+        </div>
         <ErrorState
           title={t('checkout.unavailableProduct')}
           description={t('checkout.reviewCart')}
           onRetry={() => productQueries.forEach((productQuery) => void productQuery.refetch())}
           isRetrying={productQueries.some((productQuery) => productQuery.isFetching)}
         />
-        {backLink}
       </section>
     )
   }
@@ -281,13 +295,19 @@ export function CheckoutPage() {
                     <div className="shrink-0 text-right">
                       <ProductPrice
                         value={accepted.price}
+                        maximumFractionDigits={0}
                         className="block text-sm font-semibold text-success tabular-nums"
                       />
-                      <ProductPrice value={item.totalPrice} className="offer-price-original" />
+                      <ProductPrice
+                        value={item.totalPrice}
+                        maximumFractionDigits={0}
+                        className="offer-price-original"
+                      />
                     </div>
                   ) : (
                     <ProductPrice
                       value={item.totalPrice}
+                      maximumFractionDigits={0}
                       className="shrink-0 text-sm font-semibold tabular-nums"
                     />
                   )}
@@ -377,7 +397,11 @@ export function CheckoutPage() {
                                 `-${voucher.discountValue}%`
                               ) : (
                                 <>
-                                  -<ProductPrice value={voucher.discountValue} />
+                                  -
+                                  <ProductPrice
+                                    value={voucher.discountValue}
+                                    maximumFractionDigits={0}
+                                  />
                                 </>
                               )}
                             </span>
@@ -404,13 +428,13 @@ export function CheckoutPage() {
           <div className="grid gap-2 border-t border-border pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p>{t('cart.selectedCount', { count: selectedItems.length })}</p>
-              <ProductPrice value={listedTotal} />
+              <ProductPrice value={listedTotal} maximumFractionDigits={0} />
             </div>
             {offerSavings > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-medium text-success">
                 <span>{t('offers.checkout.youSave')}</span>
                 <span>
-                  -<ProductPrice value={offerSavings} />
+                  -<ProductPrice value={offerSavings} maximumFractionDigits={0} />
                 </span>
               </div>
             )}
@@ -418,13 +442,17 @@ export function CheckoutPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-primary">
                 <span>{t('checkout.voucher.discountLabel', { code: activeVoucher.code })}</span>
                 <span>
-                  -<ProductPrice value={estimatedDiscount} />
+                  -<ProductPrice value={estimatedDiscount} maximumFractionDigits={0} />
                 </span>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="font-medium">{t('checkout.estimatedTotal')}</p>
-              <ProductPrice value={estimatedPayable} className="text-xl font-semibold" />
+              <ProductPrice
+                value={estimatedPayable}
+                maximumFractionDigits={0}
+                className="text-xl font-semibold"
+              />
             </div>
           </div>
           <p className="text-sm text-muted-foreground">{t('checkout.priceHint')}</p>

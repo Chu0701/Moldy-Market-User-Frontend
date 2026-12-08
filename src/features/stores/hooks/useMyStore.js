@@ -7,8 +7,11 @@ export function myStoreQueryKey(userId) {
   return ['stores', 'mine', userId]
 }
 
-/** @param {string | undefined} userId */
-export function useMyStore(userId) {
+/**
+ * @param {string | undefined} userId
+ * @param {{ enabled?: boolean }} [options]
+ */
+export function useMyStore(userId, { enabled = true } = {}) {
   return useQuery({
     queryKey: userId ? myStoreQueryKey(userId) : ['stores', 'mine'],
     queryFn: userId
@@ -24,6 +27,7 @@ export function useMyStore(userId) {
           }
         }
       : skipToken,
+    enabled: Boolean(userId) && enabled,
     retry: false,
   })
 }

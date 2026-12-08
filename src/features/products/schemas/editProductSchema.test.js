@@ -12,19 +12,23 @@ const product = {
   version: 0,
 }
 
-test('prefills editable fields and preserves the product version', () => {
-  const defaults = getEditProductDefaults(product)
+test.each([undefined, 'apple-iphone-16-pro-max-256gb'])(
+  'prefills editable fields and preserves the product version with catalog key %s',
+  (catalogVariantKey) => {
+    const defaults = getEditProductDefaults({ ...product, catalogVariantKey })
 
-  expect(defaults).toEqual({
-    title: product.title,
-    description: product.description,
-    price: '45000.5',
-    condition: product.condition,
-    allowOffer: true,
-    version: 0,
-  })
-  expect(editProductSchema.parse(defaults)).toEqual({ ...defaults, price: 45000.5 })
-})
+    expect(defaults).toEqual({
+      title: product.title,
+      catalogVariantKey: catalogVariantKey ?? '',
+      description: product.description,
+      price: '45000.5',
+      condition: product.condition,
+      allowOffer: true,
+      version: 0,
+    })
+    expect(editProductSchema.parse(defaults)).toEqual({ ...defaults, price: 45000.5 })
+  },
+)
 
 test('rejects edits when the loaded product has no version', () => {
   const defaults = getEditProductDefaults({ ...product, version: undefined })

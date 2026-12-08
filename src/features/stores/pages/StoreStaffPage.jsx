@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
 
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
@@ -12,7 +13,7 @@ import { StoreStaffPermissionsEditor } from '@/features/stores/components/StoreS
 import { StoreStaffRemoveButton } from '@/features/stores/components/StoreStaffRemoveButton'
 
 export function StoreStaffPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { profileQuery } = useSession()
   const profile = profileQuery.data
   const userId = profile?.permissions?.includes('STORE_STAFF_MANAGE') ? profile.id : undefined
@@ -70,16 +71,12 @@ export function StoreStaffPage() {
           <ul className="divide-y divide-border" aria-labelledby="store-staff-title">
             {staff.map((member) => {
               const displayName = member.fullName || member.email
-              const initial = displayName?.trim()?.charAt(0)?.toUpperCase() || '?'
+              const workspaceFallback =
+                i18n.resolvedLanguage === 'en' ? 'Store workspace access' : 'Truy cập gian hàng'
               return (
                 <li key={member.id} className="grid min-w-0 gap-3 px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <span
-                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-subtle text-xs font-semibold text-foreground"
-                      aria-hidden="true"
-                    >
-                      {initial}
-                    </span>
+                    <UserAvatar name={displayName} size="md" />
                     <div className="min-w-0 flex-1">
                       <h2 className="truncate text-sm font-semibold text-foreground">
                         {displayName}
@@ -89,18 +86,41 @@ export function StoreStaffPage() {
                       )}
                     </div>
                   </div>
-                  <div className="grid gap-1">
+                  <div className="grid gap-1.5">
                     <p className="text-xs font-medium text-muted-foreground">
                       {t('stores.staff.permissions')}
                     </p>
-                    <p className="font-mono text-xs break-words text-foreground">
-                      {member.permissions.length > 0
-                        ? member.permissions.join(', ')
-                        : t('stores.staff.noPermissions')}
-                    </p>
+                    {member.permissions.length > 0 ? (
+                      <>
+                        <span className="sr-only">{member.permissions.join(', ')}</span>
+                        <ul className="flex flex-wrap gap-1.5" aria-hidden="true">
+                          {member.permissions.map((code) => (
+                            <li
+                              key={code}
+                              className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs font-medium text-foreground"
+                            >
+                              {t(`stores.staff.editPermissions.options.${code}`, {
+                                defaultValue:
+                                  code === 'STORE_WORKSPACE_ACCESS' ? workspaceFallback : code,
+                              })}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        {t('stores.staff.noPermissions')}
+                      </p>
+                    )}
                   </div>
-                  <StoreStaffPermissionsEditor key={userId} userId={userId} member={member} />
-                  <StoreStaffRemoveButton userId={userId} staffId={member.id} name={displayName} />
+                  <div className="flex flex-wrap items-start gap-2">
+                    <StoreStaffPermissionsEditor key={userId} userId={userId} member={member} />
+                    <StoreStaffRemoveButton
+                      userId={userId}
+                      staffId={member.id}
+                      name={displayName}
+                    />
+                  </div>
                 </li>
               )
             })}

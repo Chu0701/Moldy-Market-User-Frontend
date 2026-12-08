@@ -62,7 +62,7 @@ export function OpenStorePage() {
           isRetrying={storeQuery.isFetching}
         />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] lg:gap-8">
+        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] lg:gap-8">
           <OpenStoreForm
             key={userId}
             userId={userId}
@@ -71,9 +71,9 @@ export function OpenStorePage() {
             onPreviewChange={setPreview}
           />
 
-          <aside className="grid gap-4 lg:sticky lg:top-24">
-            <div className="kn-table-card grid gap-4 p-5">
-              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <aside className="grid min-w-0 gap-4 lg:sticky lg:top-24">
+            <div className="kn-table-card grid min-w-0 gap-4 p-5">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {t('stores.open.previewTitle')}
               </p>
               <div className="flex items-start gap-3.5">
@@ -98,8 +98,8 @@ export function OpenStorePage() {
               </div>
             </div>
 
-            <div className="kn-table-card grid gap-3 p-5">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <div className="kn-table-card grid min-w-0 gap-3 p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <ShieldCheck className="size-4 text-foreground" aria-hidden="true" />
                 <span>{t('stores.open.benefitsTitle')}</span>
               </div>
