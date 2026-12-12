@@ -44,7 +44,7 @@ export function StarRating({
       <input type="hidden" name={name} value={selectedRating} required={required} />
 
       <div className="flex items-center gap-2">
-        {[5, 4, 3, 2, 1].map((value) => (
+        {[1, 2, 3, 4, 5].map((value) => (
           <button
             key={value}
             type="button"
