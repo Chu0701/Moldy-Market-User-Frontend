@@ -185,10 +185,10 @@ export function SellerAppraisalAssignmentPage() {
     const data = new FormData(form)
     const payload = {
       rating: Number(data.get('rating')),
-      accuracy: Number(data.get('accuracy')),
-      professionalism: Number(data.get('professionalism')),
-      communication: Number(data.get('communication')),
-      timeliness: Number(data.get('timeliness')),
+      accuracyScore: Number(data.get('accuracy')),
+      professionalismScore: Number(data.get('professionalism')),
+      communicationScore: Number(data.get('communication')),
+      timelinessScore: Number(data.get('timeliness')),
       recommend: data.get('recommend') === 'on',
       comment: String(data.get('comment') ?? '').trim() || null,
     }
