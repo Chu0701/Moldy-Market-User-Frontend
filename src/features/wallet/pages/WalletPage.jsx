@@ -460,9 +460,9 @@ export function WalletPage() {
                         : ''} • {item.bankAccountHolder}
                     </p>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      {item.requestedAt && (
+                      {(item.requestedAt || item.createdAt || item.processedAt) && (
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          <OrderDate value={item.requestedAt} />
+                          <OrderDate value={item.requestedAt || item.createdAt || item.processedAt} />
                         </p>
                       )}
                       {item.status === 'REQUESTED' && (

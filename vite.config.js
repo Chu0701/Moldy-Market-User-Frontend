@@ -29,6 +29,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      port: Number(env.API_DEV_PORT) || 5173,
+      strictPort: true,
       proxy: {
         // Keep SPA /chat and /chat/:conversationId routes outside the SockJS proxy.
         '^/chat/(info|[0-9]{3}/)': {

@@ -65,7 +65,7 @@ function OwnerStoreOverview({ profile }) {
       getStoreOrders({
         storeId,
         page: 1,
-        status: 'PENDING_CONFIRMATION',
+        status: 'PENDING_CONFIRMED',
         signal,
       }),
     enabled: Boolean(userId && storeId && !isBlocked),
@@ -322,7 +322,7 @@ function OwnerStoreOverview({ profile }) {
               )}
             </div>
             <Button asChild variant="ghost" size="sm" className="h-8 text-xs">
-              <Link to="/store/orders?status=PENDING_CONFIRMATION">
+              <Link to="/store/orders?status=PENDING_CONFIRMED">
                 <span>{t('stores.dashboard.manageOrders')}</span>
                 <ArrowUpRight aria-hidden="true" className="size-3.5" />
               </Link>
@@ -370,7 +370,7 @@ function OwnerStoreOverview({ profile }) {
                       />
                     )}
                     <Button asChild variant="outline" size="sm">
-                      <Link to="/store/orders?status=PENDING_CONFIRMATION">
+                      <Link to="/store/orders?status=PENDING_CONFIRMED">
                         {t('stores.dashboard.processOrder')}
                       </Link>
                     </Button>
