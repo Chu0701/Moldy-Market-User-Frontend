@@ -29,7 +29,9 @@ export function StoreProfilePage() {
   if (store?.status === 'BLOCKED' || storeQuery.error?.code === 'STORE_BLOCKED') {
     return (
       <section className="open-store-page" aria-labelledby="store-profile-title">
-        <h1 id="store-profile-title">{t('stores.profile.title')}</h1>
+        <h1 id="store-profile-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          {t('stores.profile.title')}
+        </h1>
         <p role="alert">{t('stores.profile.blocked')}</p>
         <Button asChild variant="outline">
           <Link to="/store">{t('stores.profile.back')}</Link>
@@ -55,7 +57,9 @@ export function StoreProfilePage() {
 
   return (
     <section className="open-store-page" aria-labelledby="store-profile-title">
-      <h1 id="store-profile-title">{t('stores.profile.title')}</h1>
+      <h1 id="store-profile-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        {t('stores.profile.title')}
+      </h1>
       <StoreProfileForm key={store.id} userId={userId} store={store} onSaved={handleSaved} />
     </section>
   )

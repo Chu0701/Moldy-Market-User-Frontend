@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ImageWithFallback } from '@/components/common/ImageWithFallback'
 import { MediaUploadButton } from '@/components/common/MediaUploadButton'
 import { isVideoUrl } from '@/services/files/fileUploadService'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 function parseMediaUrls(rawValue) {
   return String(rawValue ?? '')
@@ -101,7 +102,7 @@ export function ProductMediaField({
                   {isVideo ? (
                     <>
                       <video
-                        src={url}
+                        src={normalizeFileUrl(url)}
                         muted
                         playsInline
                         preload="metadata"

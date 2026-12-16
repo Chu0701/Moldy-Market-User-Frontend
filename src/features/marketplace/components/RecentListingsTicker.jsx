@@ -42,39 +42,43 @@ export function RecentListingsTicker({ products = [] }) {
       className="mt-4 flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card px-3.5 py-2.5"
     >
       <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-foreground">
-        <span className="relative inline-flex size-2" aria-hidden="true">
-          <span className="absolute inline-flex size-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
-          <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-        </span>
+        <span className="inline-flex size-2 rounded-full bg-emerald-600" aria-hidden="true" />
         <span>{t('hero.justListedLabel')}</span>
       </span>
 
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {products.slice(0, 6).map((item) => {
-          const timeText = formatRelativeShort(item.createdAt, i18n.resolvedLanguage)
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => void navigate(`/products/${encodeURIComponent(item.id)}`)}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-surface-subtle px-3 py-1 text-xs transition-colors outline-none hover:border-foreground/40 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="max-w-[160px] truncate font-medium text-foreground">
-                {item.title}
-              </span>
-              <ProductPrice
-                value={item.price}
-                className="font-semibold text-foreground tabular-nums"
-              />
-              {timeText && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
-                  <Clock aria-hidden="true" className="size-3" />
-                  <span>{timeText}</span>
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div className="flex items-center gap-2 overflow-x-auto pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {products.slice(0, 6).map((item) => {
+            const timeText = formatRelativeShort(item.createdAt, i18n.resolvedLanguage)
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => void navigate(`/products/${encodeURIComponent(item.id)}`)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-surface-subtle px-3 py-1 text-xs transition-colors outline-none hover:border-foreground/40 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="max-w-[160px] truncate font-medium text-foreground">
+                  {item.title}
                 </span>
-              )}
-            </button>
-          )
-        })}
+                <ProductPrice
+                  value={item.price}
+                  maximumFractionDigits={0}
+                  className="font-semibold text-foreground tabular-nums"
+                />
+                {timeText && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+                    <Clock aria-hidden="true" className="size-3" />
+                    <span>{timeText}</span>
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-card to-transparent"
+        />
       </div>
     </div>
   )

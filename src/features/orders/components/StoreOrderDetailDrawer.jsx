@@ -105,15 +105,15 @@ export function StoreOrderDetailDrawer({ order, mutation, canConfirm, disabled, 
           >
             <h3 className="text-sm font-semibold text-foreground">{t('checkout.deliveryTitle')}</h3>
             <dl className="grid gap-2.5 text-sm">
-              <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-2">
+              <div className="grid gap-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:gap-3">
                 <dt className="text-muted-foreground">{t('checkout.receiverName')}</dt>
                 <dd className="font-medium break-words text-foreground">{order.receiverName}</dd>
               </div>
-              <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-2">
+              <div className="grid gap-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:gap-3">
                 <dt className="text-muted-foreground">{t('checkout.phoneNumber')}</dt>
-                <dd className="font-mono text-foreground">{order.receiverPhone}</dd>
+                <dd className="font-sans text-foreground tabular-nums">{order.receiverPhone}</dd>
               </div>
-              <div className="grid gap-0.5 sm:grid-cols-[120px_1fr] sm:gap-2">
+              <div className="grid gap-0.5 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:gap-3">
                 <dt className="text-muted-foreground">{t('checkout.shippingAddress')}</dt>
                 <dd className="break-words whitespace-pre-wrap text-foreground">
                   {order.shippingAddress}
@@ -128,6 +128,7 @@ export function StoreOrderDetailDrawer({ order, mutation, canConfirm, disabled, 
             <p className="text-xs text-muted-foreground">{t('orders.total')}</p>
             <ProductPrice
               value={order.totalAmount}
+              maximumFractionDigits={0}
               className="text-lg font-bold tracking-tight tabular-nums"
             />
           </div>

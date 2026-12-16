@@ -11,7 +11,7 @@ import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserS
 import { AppraiserPageShell } from '@/features/appraiser/components/AppraiserPageShell'
 import { ConfirmActionButton } from '@/features/appraiser/components/ConfirmActionButton'
 import {
-  useAcceptAppraisalInvitation,
+  useProposeAppraisalInvitationFee,
   useMyAppraisalApplications,
   useMyAppraisalInvitations,
   useMyAppraiserProfile,
@@ -66,21 +66,36 @@ export function AppraiserOpportunitiesPage() {
   const profileQuery = useMyAppraiserProfile(userId)
   const invitationsQuery = useMyAppraisalInvitations(userId, page)
   const applicationsQuery = useMyAppraisalApplications(userId, page)
-  const acceptMutation = useAcceptAppraisalInvitation(userId)
+  const proposeMutation = useProposeAppraisalInvitationFee(userId)
   const rejectMutation = useRejectAppraisalInvitation(userId)
   const withdrawMutation = useWithdrawAppraisalApplication(userId)
   const query = selectedTab === 'invitations' ? invitationsQuery : applicationsQuery
 
-  async function respondToInvitation(invitationId, action) {
+  async function respondToInvitation(invitationId) {
     setActionError('')
     setMessage('')
     try {
-      await (action === 'accept' ? acceptMutation : rejectMutation).mutateAsync({ invitationId })
-      setMessage(
-        action === 'accept'
-          ? 'appraiser.messages.invitationAccepted'
-          : 'appraiser.messages.invitationRejected',
-      )
+      await rejectMutation.mutateAsync({ invitationId })
+      setMessage('appraiser.messages.invitationRejected')
+    } catch {
+      setActionError('appraiser.errors.submitFailed')
+      void invitationsQuery.refetch()
+    }
+  }
+
+  async function proposeFee(event, invitationId) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const proposedFee = Number(form.get('proposedFee'))
+    if (!Number.isFinite(proposedFee) || proposedFee <= 0) {
+      setActionError('appraiser.validation.proposedFee')
+      return
+    }
+    setActionError('')
+    setMessage('')
+    try {
+      await proposeMutation.mutateAsync({ invitationId, proposedFee })
+      setMessage('appraiser.messages.invitationFeeProposed')
     } catch {
       setActionError('appraiser.errors.submitFailed')
       void invitationsQuery.refetch()
@@ -196,9 +211,11 @@ export function AppraiserOpportunitiesPage() {
                             })}
                           </span>
                         </div>
-                        <p className="mt-3 text-lg font-semibold tabular-nums">
-                          {formatVnd(invitation.proposedFee, i18n.language)}
-                        </p>
+                        {invitation.proposedFee != null && (
+                          <p className="mt-3 text-lg font-semibold tabular-nums">
+                            {formatVnd(invitation.proposedFee, i18n.language)}
+                          </p>
+                        )}
                         {invitation.message && (
                           <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
                             {invitation.message}
@@ -216,28 +233,47 @@ export function AppraiserOpportunitiesPage() {
                         </p>
                       </div>
                       {isPending && (
-                        <div className="flex flex-wrap gap-2 sm:justify-end">
+                        <div className="flex flex-col gap-3 sm:items-end">
+                          <form
+                            onSubmit={(event) => void proposeFee(event, invitation.id)}
+                            className="flex flex-wrap items-end gap-2"
+                          >
+                            <label className="grid gap-1 text-xs">
+                              {t('appraiser.opportunities.proposedFee')}
+                              <input
+                                name="proposedFee"
+                                type="number"
+                                required
+                                min="1"
+                                step="1"
+                                className="min-h-10 w-36 rounded-lg border border-input bg-background px-3 text-sm"
+                              />
+                            </label>
+                            <Button
+                              type="submit"
+                              disabled={
+                                !canRespond || proposeMutation.isPending || rejectMutation.isPending
+                              }
+                            >
+                              {t('appraiser.opportunities.proposeFee')}
+                            </Button>
+                          </form>
                           <ConfirmActionButton
                             label={t('appraiser.opportunities.reject')}
                             title={t('appraiser.opportunities.rejectTitle')}
                             description={t('appraiser.opportunities.rejectDescription')}
                             confirmLabel={t('appraiser.opportunities.reject')}
                             disabled={
-                              !canRespond || rejectMutation.isPending || acceptMutation.isPending
+                              !canRespond || rejectMutation.isPending || proposeMutation.isPending
                             }
-                            onConfirm={() => respondToInvitation(invitation.id, 'reject')}
-                          />
-                          <ConfirmActionButton
-                            label={t('appraiser.opportunities.accept')}
-                            title={t('appraiser.opportunities.acceptTitle')}
-                            description={t('appraiser.opportunities.acceptDescription')}
-                            confirmLabel={t('appraiser.opportunities.accept')}
-                            disabled={
-                              !canRespond || acceptMutation.isPending || rejectMutation.isPending
-                            }
-                            onConfirm={() => respondToInvitation(invitation.id, 'accept')}
+                            onConfirm={() => respondToInvitation(invitation.id)}
                           />
                         </div>
+                      )}
+                      {invitation.status === 'FEE_PROPOSED' && (
+                        <p className="text-sm text-muted-foreground">
+                          {t('appraiser.opportunities.waitingForSeller')}
+                        </p>
                       )}
                     </div>
                     {!canRespond && isPending && !expired && (

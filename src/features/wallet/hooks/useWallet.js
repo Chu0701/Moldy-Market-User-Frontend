@@ -23,6 +23,7 @@ export function useMyWallet() {
     queryKey: myWalletKey(userId),
     queryFn: ({ signal }) => getMyWallet({ signal }),
     enabled: hasAccessToken && Boolean(userId),
+    retry: false,
   })
 }
 
@@ -34,6 +35,7 @@ export function useMyWalletTransactions() {
     queryKey: myWalletTransactionsKey(userId),
     queryFn: ({ signal }) => getMyWalletTransactions({ signal }),
     enabled: hasAccessToken && Boolean(userId),
+    retry: false,
   })
 }
 
@@ -45,6 +47,7 @@ export function useMyWithdrawals() {
     queryKey: myWithdrawalsKey(userId),
     queryFn: ({ signal }) => getMyWithdrawals({ signal }),
     enabled: hasAccessToken && Boolean(userId),
+    retry: false,
   })
 }
 

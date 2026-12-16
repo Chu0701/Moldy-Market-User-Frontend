@@ -28,7 +28,7 @@ export function StoreStaffPermissionsEditor({ userId, member }) {
 
   if (draftPermissions === null) {
     return (
-      <div className="mt-3 grid justify-items-start gap-2">
+      <div className="inline-flex flex-col items-start gap-2">
         <Button type="button" variant="outline" onClick={startEditing}>
           {t('stores.staff.editPermissions.title')}
         </Button>
@@ -70,7 +70,7 @@ export function StoreStaffPermissionsEditor({ userId, member }) {
   }
 
   return (
-    <form className="mt-4 grid gap-4" aria-busy={isPending} onSubmit={handleSubmit}>
+    <form className="mt-2 grid w-full gap-4" aria-busy={isPending} onSubmit={handleSubmit}>
       <fieldset className="grid gap-2" disabled={isPending || isForbidden}>
         <legend className="mb-2 font-medium">{t('stores.staff.editPermissions.title')}</legend>
         {editablePermissions.map((code) => (

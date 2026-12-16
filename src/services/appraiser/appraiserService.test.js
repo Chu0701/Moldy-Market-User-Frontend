@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { apiClient } from '@/services/api/client'
 import {
   getMyAppraiserProfile,
+  getPublicAppraiserProfile,
   registerAsAppraiser,
   updateMyAppraiserProfile,
 } from '@/services/appraiser/appraiserService'
@@ -32,6 +33,19 @@ describe('appraiser API service', () => {
 
     await expect(getMyAppraiserProfile()).resolves.toEqual(profile)
     expect(apiClient.get).toHaveBeenCalledWith('/api/v1/appraisers/me', { signal: undefined })
+  })
+
+  test('uses Profile ID for a public profile lookup', async () => {
+    const profile = { id: 'profile-1', fullName: 'Appraiser' }
+    apiClient.get.mockResolvedValue({
+      data: { success: true, code: 'SUCCESS', message: 'OK', data: profile },
+    })
+    await expect(getPublicAppraiserProfile({ appraiserProfileId: 'profile-1' })).resolves.toEqual(
+      profile,
+    )
+    expect(apiClient.get).toHaveBeenCalledWith('/api/v1/appraisers/profile-1', {
+      signal: undefined,
+    })
   })
 
   test('updates the authenticated profile using the backend PUT contract', async () => {

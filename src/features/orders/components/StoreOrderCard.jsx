@@ -133,6 +133,7 @@ export function StoreOrderCard({ order, mutation, canConfirm, disabled, onOpenDe
         <div className="order-5 flex items-center justify-end lg:order-4 lg:pr-2">
           <ProductPrice
             value={order.totalAmount}
+            maximumFractionDigits={0}
             className={cn(
               'text-sm font-bold whitespace-nowrap tabular-nums',
               isClosed ? 'text-muted-foreground' : 'text-foreground',

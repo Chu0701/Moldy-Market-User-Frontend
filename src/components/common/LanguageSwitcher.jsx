@@ -16,7 +16,7 @@ export function LanguageSwitcher() {
       type="button"
       variant="ghost"
       size="sm"
-      className="min-h-10 px-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase hover:text-foreground"
+      className="min-h-9 px-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase hover:text-foreground sm:min-h-10 sm:px-2.5"
       aria-label={`${t('language.label')}: ${t(`language.${nextLanguage}`)}`}
       onClick={changeLanguage}
     >

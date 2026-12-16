@@ -97,7 +97,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
             type="text"
             disabled={isEditing}
             aria-invalid={Boolean(errors.code)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm uppercase disabled:opacity-60"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm uppercase disabled:opacity-60"
             placeholder="SHOP10"
             {...register('code')}
           />
@@ -114,7 +114,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
           </label>
           <select
             id="voucher-type"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm"
             {...register('discountType')}
           >
             {DISCOUNT_TYPES.map((type) => (
@@ -134,7 +134,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
             type="number"
             step="any"
             aria-invalid={Boolean(errors.discountValue)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm"
             {...register('discountValue')}
           />
           {errors.discountValue && (
@@ -153,7 +153,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
             type="number"
             min={1}
             aria-invalid={Boolean(errors.remainingQuantity)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm"
             {...register('remainingQuantity')}
           />
           {errors.remainingQuantity && (
@@ -171,7 +171,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
             id="voucher-expired-at"
             type="datetime-local"
             aria-invalid={Boolean(errors.expiredAt)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm"
             {...register('expiredAt')}
           />
           {errors.expiredAt && (
@@ -190,7 +190,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
             type="number"
             min={0}
             aria-invalid={Boolean(errors.minimumOrderValue)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm"
             {...register('minimumOrderValue')}
           />
           {errors.minimumOrderValue && (
@@ -209,7 +209,7 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
             type="number"
             min={1}
             aria-invalid={Boolean(errors.maximumDiscount)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm"
             {...register('maximumDiscount')}
           />
           {errors.maximumDiscount && (
@@ -227,10 +227,16 @@ export function StoreVoucherForm({ initialVoucher = null, isPending, error, onSu
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" className="min-h-10 px-4" disabled={isPending}>
           {t(isPending ? 'vouchers.saving' : isEditing ? 'vouchers.saveAction' : 'vouchers.create')}
         </Button>
-        <Button type="button" variant="outline" disabled={isPending} onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-10 px-4"
+          disabled={isPending}
+          onClick={onCancel}
+        >
           {t('vouchers.cancelAction')}
         </Button>
       </div>

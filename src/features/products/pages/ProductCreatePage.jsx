@@ -30,6 +30,9 @@ export function ProductCreatePage() {
   const linkedStoreQuery = usePublicStore(staffStoreId)
   const storeQuery = isStaff ? linkedStoreQuery : ownedStoreQuery
   const store = storeQuery.data
+  const canRequestAppraisal =
+    storeContext.kind === 'owner' ||
+    (isStaff && staffQuery.data?.permissions?.includes('APPRAISAL_REQUEST_CREATE'))
   const { query, groups } = useProductCategoryOptions()
   const isForbidden =
     !profile?.id ||
@@ -40,6 +43,11 @@ export function ProductCreatePage() {
   function handleCreated(product) {
     void queryClient.invalidateQueries({ queryKey: ['products', 'search'] })
     void queryClient.invalidateQueries({ queryKey: ['products', 'store-mine'] })
+    if (product.status === 'PENDING_APPRAISAL') {
+      void queryClient.invalidateQueries({ queryKey: ['sellerAppraisals', profile?.id] })
+      void navigate('/appraisals', { replace: true })
+      return
+    }
     void navigate(`/products/${encodeURIComponent(product.id)}`, { replace: true })
   }
 
@@ -94,6 +102,7 @@ export function ProductCreatePage() {
           key={store.id}
           storeId={store.id}
           categoryGroups={groups}
+          canRequestAppraisal={canRequestAppraisal}
           onCreated={handleCreated}
         />
       )}

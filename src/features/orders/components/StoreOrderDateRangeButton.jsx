@@ -100,7 +100,7 @@ export function StoreOrderDateRangeButton({ from, to, disabled = false, onChange
           aria-haspopup="dialog"
           onClick={handleToggle}
           className={cn(
-            'inline-flex h-9.5 items-center gap-2 rounded-lg border px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+            'inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
             hasRange
               ? 'border-foreground/40 bg-background text-foreground'
               : 'border-input bg-background text-muted-foreground hover:border-foreground/35 hover:text-foreground',

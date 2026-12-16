@@ -1,9 +1,9 @@
-export function formatVnd(value, language = 'vi') {
+export function formatVnd(value, language = 'vi', maximumFractionDigits = 0) {
   if (value == null || !Number.isFinite(Number(value))) return '—'
   return new Intl.NumberFormat(language === 'vi' ? 'vi-VN' : 'en-US', {
     style: 'currency',
     currency: 'VND',
-    maximumFractionDigits: 0,
+    maximumFractionDigits,
   }).format(Number(value))
 }
 

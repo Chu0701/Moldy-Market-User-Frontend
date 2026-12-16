@@ -5,6 +5,7 @@ import {
   getSafeQrUrl,
   isAmbiguousCheckoutError,
   remainingSeconds,
+  estimateVoucherDiscounts,
 } from './checkoutPayment'
 
 const snapshot = (status, paymentStatus, method = 'ONLINE_BANKING') => ({
@@ -49,6 +50,34 @@ test('QR uses the untouched backend HTTPS image URL and rejects executable or in
     'data:image/svg+xml,test',
   ])
     expect(getSafeQrUrl(value)).toBeNull()
+})
+
+test('estimates store voucher first and platform voucher on the remaining subtotal', () => {
+  const vouchers = [
+    {
+      issuer: 'STORE',
+      storeId: 'store-a',
+      valid: true,
+      discountType: 'PERCENT',
+      discountValue: 10,
+    },
+    {
+      issuer: 'PLATFORM',
+      valid: true,
+      discountType: 'PERCENT',
+      discountValue: 5,
+    },
+  ]
+  expect(
+    estimateVoucherDiscounts(vouchers, [
+      { price: 1_000_000, storeId: 'store-a' },
+      { price: 500_000, storeId: 'store-b' },
+    ]),
+  ).toMatchObject({
+    discount: 170_000,
+    store: { discount: 100_000 },
+    platform: { discount: 70_000 },
+  })
 })
 test('unconfirmed write failures require checking existing orders instead of auto-resubmitting', () => {
   expect(isAmbiguousCheckoutError({ status: null })).toBe(true)

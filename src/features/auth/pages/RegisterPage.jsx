@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -28,9 +29,10 @@ const fields = [
 ]
 
 export function RegisterPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [registeredEmail, setRegisteredEmail] = useState(null)
   const [verificationCodeSent, setVerificationCodeSent] = useState(false)
+  const [visiblePasswords, setVisiblePasswords] = useState({})
   const {
     register,
     handleSubmit,
@@ -113,20 +115,62 @@ export function RegisterPage() {
           {fields.map(({ name, label, type, autoComplete }) => {
             const id = `register-${name}`
             const error = errors[name]
+            const isPassword = type === 'password'
+            const isVisible = Boolean(visiblePasswords[name])
 
             return (
               <div key={name} className="login-field">
                 <label htmlFor={id}>{t(label)}</label>
-                <input
-                  id={id}
-                  type={type}
-                  autoComplete={autoComplete}
-                  required={name !== 'phone'}
-                  readOnly={isSubmitting}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? `${id}-error` : undefined}
-                  {...register(name)}
-                />
+                {isPassword ? (
+                  <div className="password-input-wrap">
+                    <input
+                      id={id}
+                      type={isVisible ? 'text' : 'password'}
+                      autoComplete={autoComplete}
+                      required
+                      readOnly={isSubmitting}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                      {...register(name)}
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle-btn"
+                      aria-label={
+                        i18n.resolvedLanguage === 'en'
+                          ? isVisible
+                            ? 'Hide password'
+                            : 'Show password'
+                          : isVisible
+                            ? 'Ẩn mật khẩu'
+                            : 'Hiện mật khẩu'
+                      }
+                      onClick={() =>
+                        setVisiblePasswords((prev) => ({
+                          ...prev,
+                          [name]: !prev[name],
+                        }))
+                      }
+                    >
+                      {isVisible ? (
+                        <EyeOff aria-hidden="true" className="size-4" />
+                      ) : (
+                        <Eye aria-hidden="true" className="size-4" />
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <input
+                    id={id}
+                    type={type}
+                    autoComplete={autoComplete}
+                    required={name !== 'phone'}
+                    readOnly={isSubmitting}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                    {...register(name)}
+                  />
+                )}
                 {error && (
                   <p id={`${id}-error`} role="alert">
                     {t(error.message)}
@@ -149,12 +193,12 @@ export function RegisterPage() {
       )}
 
       <div className="auth-card-footer">
-        <Link to="/verify-email" className="login-register-link">
-          {t('auth.verify.title')}
-        </Link>
-
         <Link to="/login" className="login-register-link">
           {t('navigation.login')}
+        </Link>
+
+        <Link to="/verify-email" className="login-register-link">
+          {t('auth.verify.title')}
         </Link>
       </div>
     </section>

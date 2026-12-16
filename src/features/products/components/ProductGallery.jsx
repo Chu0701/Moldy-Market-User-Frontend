@@ -3,7 +3,9 @@ import { ChevronLeft, ChevronRight, Maximize2, Play, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ImageWithFallback } from '@/components/common/ImageWithFallback'
+import { cn } from '@/lib/utils'
 import { isVideoUrl } from '@/services/files/fileUploadService'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 /** @param {{ images?: string[], title: string }} props */
 export function ProductGallery({ images = [], title, onMediaError }) {
@@ -13,6 +15,7 @@ export function ProductGallery({ images = [], title, onMediaError }) {
 
   const activeIndex = selectedIndex < images.length ? selectedIndex : 0
   const activeMedia = images[activeIndex]
+  const activeMediaUrl = normalizeFileUrl(activeMedia)
   const activeIsVideo = isVideoUrl(activeMedia)
   const hasMultiple = images.length > 1
 
@@ -45,7 +48,7 @@ export function ProductGallery({ images = [], title, onMediaError }) {
         {activeIsVideo ? (
           <video
             key={activeMedia}
-            src={activeMedia}
+            src={activeMediaUrl}
             controls
             playsInline
             preload="metadata"
@@ -57,7 +60,7 @@ export function ProductGallery({ images = [], title, onMediaError }) {
             <ImageWithFallback
               src={activeMedia}
               alt={title}
-              className={activeMedia ? 'cursor-zoom-in' : undefined}
+              className={cn('bg-surface-subtle', activeMedia && 'cursor-zoom-in')}
               onError={onMediaError}
               onClick={() => {
                 if (activeMedia) setLightboxOpen(true)
@@ -125,7 +128,7 @@ export function ProductGallery({ images = [], title, onMediaError }) {
       )}
 
       {images.length > 0 && (
-        <p aria-live="polite">
+        <p aria-live="polite" className={!hasMultiple ? 'sr-only' : undefined}>
           {t('products.gallery.position', {
             current: activeIndex + 1,
             total: images.length,
@@ -157,14 +160,14 @@ export function ProductGallery({ images = [], title, onMediaError }) {
             {activeIsVideo ? (
               <video
                 key={activeMedia}
-                src={activeMedia}
+                src={activeMediaUrl}
                 controls
                 playsInline
                 className="max-h-[80vh] max-w-[88vw] rounded-xl bg-background object-contain shadow-2xl"
               />
             ) : (
               <img
-                src={activeMedia}
+                src={activeMediaUrl}
                 alt={title}
                 className="max-h-[80vh] max-w-[88vw] rounded-xl bg-background object-contain shadow-2xl"
               />

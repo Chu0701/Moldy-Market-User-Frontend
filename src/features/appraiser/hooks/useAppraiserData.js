@@ -1,8 +1,8 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { claimAppraisalRequest } from '@/services/appraisal/appraisalService'
 
 import { appraiserKeys } from '@/features/appraiser/appraiserKeys'
 import {
-  acceptAppraisalInvitation,
   applyToAppraisalRequest,
   cancelAppraisalAssignment,
   getAppraisalApplication,
@@ -15,6 +15,7 @@ import {
   getMyAppraisalAssignments,
   getMyAppraisalInvitations,
   getOpenAppraisalRequests,
+  proposeAppraisalInvitationFee,
   rejectAppraisalInvitation,
   startAppraisalAssignment,
   submitAppraisalReport,
@@ -68,26 +69,11 @@ export function useAppraisalRequest(userId, requestId) {
   })
 }
 
-/** Verifies marketplace visibility before calling request detail, whose backend ownership check is absent. */
-export function useOpenAppraisalRequest(userId, requestId) {
-  return useQuery({
-    queryKey: appraiserKeys.request(userId, requestId),
-    queryFn:
-      userId && requestId
-        ? async ({ signal }) => {
-            let page = 1
-            let totalPages = 1
-            while (page <= totalPages) {
-              const openRequests = await getOpenAppraisalRequests({ page, size: 100, signal })
-              const requestIsOpen = openRequests.items.some((item) => item.id === requestId)
-              if (requestIsOpen) return getAppraisalRequest({ requestId, signal })
-              totalPages = openRequests.totalPages
-              page += 1
-            }
-            return null
-          }
-        : skipToken,
-    retry: false,
+export function useClaimAppraisalRequest(userId) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: claimAppraisalRequest,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['appraiser', userId] }),
   })
 }
 
@@ -160,13 +146,12 @@ export function useAppraisalReportHistory(userId, assignmentId, enabled = true) 
   })
 }
 
-export function useAppraiserReviews(userId, appraiserId, page = 1) {
+export function useAppraiserReviews(userId, page = 1) {
   return useQuery({
-    queryKey: appraiserKeys.reviews(userId, appraiserId, page),
-    queryFn:
-      userId && appraiserId
-        ? ({ signal }) => getAppraiserReviews({ appraiserId, page, signal })
-        : skipToken,
+    queryKey: appraiserKeys.reviews(userId, page),
+    queryFn: userId
+      ? ({ signal }) => getAppraiserReviews({ appraiserUserId: userId, page, signal })
+      : skipToken,
     retry: false,
   })
 }
@@ -285,8 +270,14 @@ function useInvitationAction(userId, mutationFn) {
   })
 }
 
-export function useAcceptAppraisalInvitation(userId) {
-  return useInvitationAction(userId, acceptAppraisalInvitation)
+export function useProposeAppraisalInvitationFee(userId) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: proposeAppraisalInvitationFee,
+    retry: false,
+    onSuccess: async () =>
+      queryClient.invalidateQueries({ queryKey: ['appraiser', userId, 'invitations'] }),
+  })
 }
 
 export function useRejectAppraisalInvitation(userId) {

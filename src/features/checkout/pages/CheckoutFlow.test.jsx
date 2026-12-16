@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter } from 'react-router'
@@ -117,9 +118,13 @@ beforeEach(async () => {
   setAccessToken('checkout-token')
   vi.mocked(getMe).mockReset().mockResolvedValue(profile)
   vi.mocked(getCart).mockReset().mockResolvedValue(cart)
-  vi.mocked(getProductById)
-    .mockReset()
-    .mockResolvedValue({ id: 'product-1', title: 'Cart book', status: 'ACTIVE', price: 120000 })
+  vi.mocked(getProductById).mockReset().mockResolvedValue({
+    id: 'product-1',
+    title: 'Cart book',
+    status: 'ACTIVE',
+    price: 120000,
+    storeId: 'store-1',
+  })
   vi.mocked(getMyOrders).mockReset().mockResolvedValue([order])
   vi.mocked(createCheckout).mockReset().mockResolvedValue(cod())
   vi.mocked(getCheckout).mockReset().mockResolvedValue(cod())
@@ -143,7 +148,9 @@ function open(path) {
   router = createMemoryRouter(routes, { initialEntries: [path] })
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>,
   )
   return userEvent.setup()
@@ -196,7 +203,13 @@ test('only a new paid server response shows success and refreshes server-owned c
   const user = open('/checkout/checkout-1')
   await screen.findByRole('heading', { name: 'Chờ chuyển khoản' }, { timeout: 4000 })
   await user.click(screen.getByRole('button', { name: 'Cập nhật trạng thái' }))
-  await screen.findByRole('heading', { name: 'Đã thanh toán' })
+  await screen.findByRole('heading', { name: 'Chuyển khoản thành công' })
+  expect(screen.getByRole('heading', { name: 'Đơn trong checkout' })).toBeInTheDocument()
+  expect(screen.getByText('Tổng tiền đã thanh toán:')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Đi tới Đơn mua của tôi' })).toHaveAttribute(
+    'href',
+    '/orders',
+  )
   expect(
     screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),
   ).not.toBeInTheDocument()
@@ -229,6 +242,17 @@ test('an expired checkout keeps the cart and shows the server terminal state', a
   await screen.findByRole('heading', { name: 'Đã hết hạn thanh toán' }, { timeout: 4000 })
   expect(client.getQueryData(['cart', profile.id]).items).toEqual(cart.items)
   expect(removeCartItem).not.toHaveBeenCalled()
+})
+test('a settled COD checkout does not use the bank-transfer success page', async () => {
+  const checkout = cod()
+  vi.mocked(getCheckout).mockResolvedValue({
+    ...checkout,
+    status: 'PAID',
+    paymentResponse: { ...checkout.paymentResponse, paymentStatus: 'SUCCESSFUL' },
+  })
+  open('/checkout/checkout-1')
+  await screen.findByRole('heading', { name: 'Đã thanh toán' }, { timeout: 4000 })
+  expect(screen.queryByRole('heading', { name: 'Chuyển khoản thành công' })).not.toBeInTheDocument()
 })
 test('COD waiting for the store is not displayed as a paid order', async () => {
   open('/checkout/checkout-1')
@@ -265,7 +289,7 @@ test('a refresh failure preserves order snapshots but hides a stale pending QR',
     screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),
   ).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Cập nhật trạng thái' }))
-  await screen.findByRole('heading', { name: 'Đã thanh toán' })
+  await screen.findByRole('heading', { name: 'Chuyển khoản thành công' })
 })
 test('an ambiguous POST result is not retried and points to existing orders', async () => {
   vi.mocked(createCheckout).mockRejectedValue({ status: null })
@@ -343,7 +367,7 @@ test('an unpaid buyer order exposes a recovery link to the existing checkout', a
   await screen.findByRole('heading', { name: 'Đã tạo đơn COD' })
   expect(createCheckout).not.toHaveBeenCalled()
 })
-test('applies a valid voucher code, previews estimated discount, and sends voucherCode on checkout', async () => {
+test('applies a valid voucher code, previews the estimate, and sends the issuer-specific field', async () => {
   vi.mocked(checkVoucher).mockResolvedValue({
     code: 'SAVE10',
     discountType: 'PERCENT',
@@ -358,7 +382,7 @@ test('applies a valid voucher code, previews estimated discount, and sends vouch
   await fill(user)
   await user.type(screen.getByLabelText('Mã giảm giá (tùy chọn)'), 'save10')
   await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
-  await screen.findByText('Đã áp dụng mã SAVE10.')
+  await screen.findByText(/Mã đã chọn: SAVE10/)
   expect(screen.getByText(/108\.000/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
   await screen.findByRole('heading', { name: 'Đã tạo đơn COD' }, { timeout: 4000 })
@@ -369,8 +393,41 @@ test('applies a valid voucher code, previews estimated discount, and sends vouch
     shippingAddress: 'Delivery address',
     method: 'COD',
     note: '',
-    voucherCode: 'SAVE10',
+    platformVoucherCode: 'SAVE10',
   })
+})
+test('combines one store and one platform voucher in the checkout payload', async () => {
+  vi.mocked(checkVoucher)
+    .mockResolvedValueOnce({
+      code: 'STORE10',
+      discountType: 'PERCENT',
+      discountValue: 10,
+      valid: true,
+      issuer: 'STORE',
+      storeId: 'store-1',
+    })
+    .mockResolvedValueOnce({
+      code: 'PLATFORM5',
+      discountType: 'PERCENT',
+      discountValue: 5,
+      valid: true,
+      issuer: 'PLATFORM',
+    })
+  const user = open('/checkout?productId=product-1')
+  await fill(user)
+  const input = screen.getByLabelText('Mã giảm giá (tùy chọn)')
+  await user.type(input, 'STORE10')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  await screen.findByText(/Mã đã chọn: STORE10/)
+  await user.clear(input)
+  await user.type(input, 'PLATFORM5')
+  await user.click(screen.getByRole('button', { name: 'Áp dụng' }))
+  await screen.findByText(/Mã đã chọn: PLATFORM5, STORE10/)
+  await user.click(screen.getByRole('button', { name: 'Đặt hàng' }))
+  await screen.findByRole('heading', { name: 'Đã tạo đơn COD' }, { timeout: 4000 })
+  expect(createCheckout).toHaveBeenCalledWith(
+    expect.objectContaining({ platformVoucherCode: 'PLATFORM5', storeVoucherCode: 'STORE10' }),
+  )
 })
 test('delivery validation blocks POST before a complete address is entered', async () => {
   const user = open('/checkout?productId=product-1')

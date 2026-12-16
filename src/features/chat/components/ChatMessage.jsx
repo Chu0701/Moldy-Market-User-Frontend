@@ -7,6 +7,7 @@ import { ChatTime } from '@/features/chat/components/ChatTime'
 import { ChatOfferCard } from '@/features/offers/components/ChatOfferCard'
 import { cn } from '@/lib/utils'
 import { getParticipantName } from '@/features/chat/chatIdentity'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 const URL_SPLIT_PATTERN = /(https?:\/\/[^\s]+)/g
 const URL_TEST_PATTERN = /^https?:\/\/[^\s]+$/
@@ -24,7 +25,7 @@ function renderMessageContent(text) {
           <span key={index}>
             <Link
               to={`${parsed.pathname}${parsed.search}${parsed.hash}`}
-              className="underline underline-offset-2 break-all hover:opacity-80"
+              className="underline underline-offset-2 break-words hover:opacity-80"
             >
               {trimmed}
             </Link>
@@ -38,7 +39,7 @@ function renderMessageContent(text) {
             href={trimmed}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-2 break-all hover:opacity-80"
+            className="underline underline-offset-2 break-words hover:opacity-80"
           >
             {trimmed}
           </a>
@@ -86,7 +87,8 @@ export function ChatMessage({
       ? t('chat.namedSelf', { name: senderName })
       : t('chat.you')
     : (senderName ?? t('chat.peer'))
-  const isImageWithUrl = message.type === 'IMAGE' && Boolean(message.attachmentUrl)
+  const attachmentUrl = normalizeFileUrl(message.attachmentUrl)
+  const isImageWithUrl = message.type === 'IMAGE' && Boolean(attachmentUrl)
   const content =
     message.type === 'TEXT'
       ? message.content || t('chat.emptyText')
@@ -129,7 +131,7 @@ export function ChatMessage({
 
       {message.offerId ? (
         isMine ? (
-          <div className="flex flex-col items-end">
+          <div className="flex min-w-0 flex-col items-end">
             <ChatOfferCard
               offerId={message.offerId}
               userId={userId}
@@ -168,14 +170,14 @@ export function ChatMessage({
         <div className={cn('chat-message', bubbleShape, 'chat-message-own')}>
           {isImageWithUrl && (
             <a
-              href={message.attachmentUrl}
+              href={attachmentUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t('chat.openImage')}
               className="block overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
             >
               <img
-                src={message.attachmentUrl}
+                src={attachmentUrl}
                 alt={t('chat.imageMessage')}
                 loading="lazy"
                 decoding="async"
@@ -207,14 +209,14 @@ export function ChatMessage({
           <div className={cn('chat-message', bubbleShape, 'chat-message-peer')}>
             {isImageWithUrl && (
               <a
-                href={message.attachmentUrl}
+                href={attachmentUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t('chat.openImage')}
                 className="block overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <img
-                  src={message.attachmentUrl}
+                  src={attachmentUrl}
                   alt={t('chat.imageMessage')}
                   loading="lazy"
                   decoding="async"

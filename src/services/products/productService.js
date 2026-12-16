@@ -87,6 +87,8 @@ export async function getProductById({ productId, signal }) {
  *  price:number,
  *  condition:'NEW'|'LIKE_NEW'|'USED'|'DAMAGED',
  *  imageFileIds?:string[],
+ *  requestAppraisal?:boolean,
+ *  catalogVariantKey?:string,
  * }} product
  */
 export async function createStoreProduct({
@@ -98,6 +100,8 @@ export async function createStoreProduct({
   condition,
   allowOffer = true,
   imageFileIds = [],
+  requestAppraisal = false,
+  catalogVariantKey,
 }) {
   if (!storeId) throw new Error('Creating a product requires a store ID')
 
@@ -110,6 +114,8 @@ export async function createStoreProduct({
     condition,
     pricingStrategy: 'SELLER_SET',
     allowOffer,
+    ...(requestAppraisal ? { requestAppraisal: true } : {}),
+    ...(catalogVariantKey ? { catalogVariantKey } : {}),
     imageFileIds: Array.isArray(imageFileIds) ? imageFileIds.slice(0, 10) : [],
   })
 
@@ -118,7 +124,7 @@ export async function createStoreProduct({
 
 /**
  * @param {{ productId: string, version: number, title?: string, description?: string,
- *   price?: number, condition?: string, attributes?: Record<string, unknown>,
+ *   price?: number, condition?: string, attributes?: Record<string, unknown>, catalogVariantKey?: string,
  *   imageFileIds?: string[] }} product
  */
 export async function updateProduct({ productId, version, ...changes }) {

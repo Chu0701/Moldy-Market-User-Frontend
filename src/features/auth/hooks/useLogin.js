@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { meQueryKey } from './useSession'
-import { clearAccessToken, setAccessToken } from '@/lib/tokenStorage'
-import { login } from '@/services/auth/authService'
+import { clearAccessToken, getAccessToken, setAccessToken } from '@/lib/tokenStorage'
+import { login, logout } from '@/services/auth/authService'
 import { getMe } from '@/services/users/userService'
 
 export function useLogin() {
@@ -25,7 +25,10 @@ export function useLogin() {
         retry: false,
       })
     } catch (error) {
-      clearAccessToken()
+      if (getAccessToken() === session.accessToken) {
+        clearAccessToken()
+        await logout().catch(() => undefined)
+      }
       queryClient.removeQueries({ queryKey: meQueryKey, exact: true })
       throw error
     }

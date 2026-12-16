@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Package, Search, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Package, Search, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -27,23 +27,10 @@ const tradingSteps = [
 const STEP_CYCLE_MS = 3500
 
 function StepIllustration({ stepIndex }) {
-  if (stepIndex === 1) {
-    return (
-      <span className="inline-flex size-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70">
-        <ShieldCheck aria-hidden="true" className="size-4" />
-      </span>
-    )
-  }
-  if (stepIndex === 2) {
-    return (
-      <span className="inline-flex size-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-amber-200/70">
-        <CheckCircle2 aria-hidden="true" className="size-4" />
-      </span>
-    )
-  }
+  const Icon = tradingSteps[stepIndex]?.icon ?? Search
   return (
-    <span className="inline-flex size-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
-      <Search aria-hidden="true" className="size-4" />
+    <span className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface-subtle text-foreground">
+      <Icon aria-hidden="true" className="size-4" />
     </span>
   )
 }
@@ -60,6 +47,7 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
   const { hasAccessToken, profileQuery } = useSession()
   const [activeStep, setActiveStep] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [failedIds, setFailedIds] = useState(() => new Set())
 
   const storeContext = hasAccessToken ? getStoreContext(profileQuery.data) : { kind: 'none' }
   const sellHref =
@@ -69,7 +57,7 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
 
   const visualProducts = newestProducts
     .map((item) => ({ item, previewUrl: getProductMediaUrls(item)[0] }))
-    .filter(({ previewUrl }) => Boolean(previewUrl))
+    .filter(({ item, previewUrl }) => Boolean(previewUrl) && !failedIds.has(item.id))
     .slice(0, 3)
 
   useEffect(() => {
@@ -91,14 +79,13 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
       aria-labelledby="hero-title"
       className="relative overflow-hidden rounded-2xl border border-border bg-surface-subtle p-6 sm:p-8 lg:p-12"
     >
-      {/* Subtle architectural dot-grid & warm radial highlight */}
+      {/* Subtle architectural dot-grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-60"
         style={{
-          backgroundImage:
-            'radial-gradient(circle at 85% 18%, rgba(234, 88, 12, 0.08), transparent 45%), radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px)',
-          backgroundSize: '100% 100%, 20px 20px',
+          backgroundImage: 'radial-gradient(rgba(37, 37, 37, 0.055) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
         }}
       />
 
@@ -108,7 +95,7 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
             className="editorial-stagger flex flex-wrap items-center gap-2.5"
             style={{ '--stagger-delay': '0ms' }}
           >
-            <p className="text-xs leading-5 font-semibold tracking-widest text-muted-foreground uppercase">
+            <p className="text-xs leading-5 font-medium text-muted-foreground">
               {t('hero.eyebrow')}
             </p>
             {totalProducts > 0 && (
@@ -153,8 +140,8 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
           </div>
 
           <div className="editorial-stagger mt-7 space-y-3" style={{ '--stagger-delay': '220ms' }}>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild className="group min-h-11 px-6">
+            <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+              <Button asChild className="group min-h-11 w-full px-6 sm:w-auto">
                 <Link to="/products">
                   <span>{t('hero.explore')}</span>
                   <ArrowRight
@@ -163,7 +150,11 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
                   />
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="min-h-11 bg-background px-5">
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-11 w-full bg-background px-5 sm:w-auto"
+              >
                 <a href="#category-heading">{t('hero.browseCategories')}</a>
               </Button>
             </div>
@@ -186,25 +177,39 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
           {visualProducts.length > 0 && (
             <div className="rounded-xl border border-border bg-background/95 p-3 shadow-xs">
               <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                  <Sparkles aria-hidden="true" className="size-3.5 text-amber-600" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                  <Package aria-hidden="true" className="size-3.5 text-muted-foreground" />
                   <span>{t('hero.spotlightTitle')}</span>
                 </span>
                 <span className="text-[11px] text-muted-foreground">{t('hero.spotlightHint')}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div
+                className={cn(
+                  'grid gap-2.5 sm:gap-2',
+                  visualProducts.length === 1
+                    ? 'grid-cols-1'
+                    : visualProducts.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-2 sm:grid-cols-3',
+                )}
+              >
                 {visualProducts.map(({ item, previewUrl }) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => void navigate(`/products/${encodeURIComponent(item.id)}`)}
-                    className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border/80 bg-surface-subtle text-left transition-[transform,border-color] duration-150 outline-none hover:-translate-y-0.5 hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+                    className={cn(
+                      'group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border/80 bg-surface-subtle text-left transition-[transform,border-color] duration-150 outline-none hover:-translate-y-0.5 hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring',
+                      visualProducts.length === 3 && 'last:max-sm:hidden',
+                    )}
                   >
                     <div className="aspect-square w-full overflow-hidden bg-muted">
                       <ImageWithFallback
                         src={previewUrl}
                         alt={item.title}
                         compact
+                        eager
+                        onError={() => setFailedIds((prev) => new Set(prev).add(item.id))}
                         className="size-full transition-transform duration-200 group-hover:scale-105"
                       />
                     </div>
@@ -214,6 +219,7 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
                       </p>
                       <ProductPrice
                         value={item.price}
+                        maximumFractionDigits={0}
                         className="block truncate text-[11px] font-bold text-foreground tabular-nums"
                       />
                     </div>
@@ -236,7 +242,7 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
             }}
           >
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {t('hero.howItWorksTitle')}
               </p>
               <StepIllustration stepIndex={activeStep} />
@@ -290,11 +296,6 @@ export function HeroSection({ newestProducts = [], totalProducts = 0 }) {
           </aside>
         </div>
       </div>
-
-      {/* Fallback quiet package icon accent when zero products have photos yet */}
-      {visualProducts.length === 0 && (
-        <Package aria-hidden="true" className="pointer-events-none hidden" />
-      )}
     </section>
   )
 }

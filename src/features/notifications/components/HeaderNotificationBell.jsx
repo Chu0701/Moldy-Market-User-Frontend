@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { notificationKeys } from '@/features/notifications/hooks/useNotifications'
 import {
+  formatNotificationMessage,
   formatRelativeNotificationTime,
   getNotificationLink,
   getNotificationVisual,
@@ -109,13 +110,6 @@ export function HeaderNotificationBell({ userId }) {
               </span>
             )}
           </div>
-          <Link
-            to="/notifications"
-            onClick={closePopover}
-            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            {t('notifications.viewAll')}
-          </Link>
         </div>
 
         <div className="max-h-80 overflow-y-auto">
@@ -190,7 +184,7 @@ export function HeaderNotificationBell({ userId }) {
                         </div>
                         {item.message && (
                           <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                            {item.message}
+                            {formatNotificationMessage(item.message, i18n.resolvedLanguage)}
                           </p>
                         )}
                       </div>

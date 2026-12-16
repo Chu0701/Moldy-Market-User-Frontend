@@ -13,6 +13,9 @@ import {
   useSelectRequestAppraiser,
   useCreateSellerInvitation,
   useCancelSellerInvitation,
+  useAcceptSellerInvitationFee,
+  useRejectSellerInvitationFee,
+  useSellerAssignments,
   useOwnedAppraisalRequest,
 } from '@/features/appraiser/hooks/useSellerAppraisals'
 import { useSession } from '@/features/auth/hooks/useSession'
@@ -24,22 +27,28 @@ export function SellerAppraisalRequestPage() {
   const { requestId } = useParams()
   const { profileQuery } = useSession()
   const userId = profileQuery.data?.id
+  const [applicationPage, setApplicationPage] = useState(1)
+  const [invitationPage, setInvitationPage] = useState(1)
   const request = useOwnedAppraisalRequest(userId, requestId)
-  const applications = useRequestApplications(userId, requestId, applicationPage)
-  const invitations = useRequestInvitations(userId, requestId, invitationPage)
+  const usesApplications = request.isSuccess && !request.data?.listing?.pendingAppraisal
+  const legacyRequestId = usesApplications ? requestId : undefined
+  const applications = useRequestApplications(userId, legacyRequestId, applicationPage)
+  const invitations = useRequestInvitations(userId, legacyRequestId, invitationPage)
+  const assignments = useSellerAssignments(userId)
   const experts = useQuery({
     queryKey: ['sellerAppraisals', userId, 'activeAppraisers', 1],
     queryFn: ({ signal }) => getActiveAppraisers({ page: 1, size: 100, signal }),
-    enabled: Boolean(userId),
+    enabled: Boolean(userId && usesApplications),
     retry: false,
   })
+  const appraisersWithUserId = (experts.data?.items ?? []).filter((expert) => expert.userId)
   const select = useSelectRequestAppraiser(userId)
   const invite = useCreateSellerInvitation(userId)
   const cancelInvite = useCancelSellerInvitation(userId)
+  const acceptFee = useAcceptSellerInvitationFee(userId)
+  const rejectFee = useRejectSellerInvitationFee(userId)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [applicationPage, setApplicationPage] = useState(1)
-  const [invitationPage, setInvitationPage] = useState(1)
 
   async function selectApplication(applicationId) {
     setError('')
@@ -94,6 +103,25 @@ export function SellerAppraisalRequestPage() {
     }
   }
 
+  async function decideInvitationFee(invitationId, decision) {
+    setError('')
+    setMessage('')
+    try {
+      if (decision === 'accept') await acceptFee.mutateAsync({ invitationId })
+      else await rejectFee.mutateAsync({ invitationId })
+      await Promise.all([invitations.refetch(), assignments.refetch()])
+      setMessage(
+        decision === 'accept'
+          ? t('sellerAppraisals.feeAccepted')
+          : t('sellerAppraisals.feeRejected'),
+      )
+    } catch {
+      setError(t('sellerAppraisals.saveError'))
+      void invitations.refetch()
+      void assignments.refetch()
+    }
+  }
+
   if (request.isPending) return <p role="status">{t('sellerAppraisals.loading')}</p>
   if (request.isError)
     return (
@@ -112,6 +140,18 @@ export function SellerAppraisalRequestPage() {
       />
     )
   const item = request.data
+  if (item.listing?.pendingAppraisal) {
+    return (
+      <main className="space-y-4">
+        <h1>{item.listing.title}</h1>
+        <AppraiserStatusBadge domain="request" status={item.status} />
+        <p className="text-sm text-muted-foreground">{t('sellerAppraisals.directRequestHint')}</p>
+        <Button asChild variant="outline">
+          <Link to="/appraisals?tab=assignments">{t('sellerAppraisals.reportsTab')}</Link>
+        </Button>
+      </main>
+    )
+  }
 
   return (
     <main className="space-y-6">
@@ -125,7 +165,7 @@ export function SellerAppraisalRequestPage() {
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-destructive">
+        <p role="alert" className="appraisal-notice appraisal-notice-error">
           {error}
         </p>
       )}
@@ -154,8 +194,8 @@ export function SellerAppraisalRequestPage() {
               disabled={experts.isPending || experts.isError}
             >
               <option value="">{t('sellerAppraisals.chooseAppraiser')}</option>
-              {experts.data?.items.map((expert) => (
-                <option key={expert.id} value={expert.id}>
+              {appraisersWithUserId.map((expert) => (
+                <option key={expert.userId} value={expert.userId}>
                   {expert.fullName} · {expert.averageRating ?? '—'} ★
                 </option>
               ))}
@@ -163,6 +203,11 @@ export function SellerAppraisalRequestPage() {
             {experts.isError && (
               <span role="alert" className="text-destructive">
                 {t('sellerAppraisals.expertsError')}
+              </span>
+            )}
+            {!experts.isPending && !experts.isError && appraisersWithUserId.length === 0 && (
+              <span className="text-sm text-muted-foreground">
+                {t('sellerAppraisals.invitationUnavailableWithoutUserId')}
               </span>
             )}
           </label>
@@ -173,7 +218,7 @@ export function SellerAppraisalRequestPage() {
               name="proposedFee"
               type="number"
               min="0.01"
-              step="0.01"
+              step="any"
               className="min-h-11 rounded-lg border border-input bg-background px-3"
             />
           </label>
@@ -230,12 +275,9 @@ export function SellerAppraisalRequestPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <AppraiserStatusBadge domain="application" status={application.status} />
-                  <Link
-                    to={`/appraisers/${encodeURIComponent(application.appraiserId)}`}
-                    className="text-sm underline underline-offset-4"
-                  >
+                  <span className="text-sm">
                     {application.appraiserName ?? application.appraiserId}
-                  </Link>
+                  </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm">{application.introduction}</p>
                 <p className="mt-2 text-sm font-semibold">
@@ -301,24 +343,40 @@ export function SellerAppraisalRequestPage() {
               <div>
                 <AppraiserStatusBadge domain="invitation" status={row.status} />
                 <p className="mt-2 text-sm">
-                  <Link
-                    to={`/appraisers/${encodeURIComponent(row.appraiserId)}`}
-                    className="underline underline-offset-4"
-                  >
-                    {row.appraiserName ?? row.appraiserId}
-                  </Link>{' '}
-                  · {formatVnd(row.proposedFee, i18n.language)}
+                  <span>{row.appraiserName ?? row.appraiserId}</span>
+                  {row.status === 'FEE_PROPOSED' && row.proposedFee != null && (
+                    <> · {formatVnd(row.proposedFee, i18n.language)}</>
+                  )}
                 </p>
               </div>
-              {row.status === 'PENDING' && (
-                <Button
-                  variant="outline"
-                  disabled={cancelInvite.isPending}
-                  onClick={() => void cancelInvitation(row.id)}
-                >
-                  {t('sellerAppraisals.cancel')}
-                </Button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {row.status === 'FEE_PROPOSED' && (
+                  <>
+                    <Button
+                      disabled={acceptFee.isPending || rejectFee.isPending}
+                      onClick={() => void decideInvitationFee(row.id, 'accept')}
+                    >
+                      {t('sellerAppraisals.acceptFee')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={acceptFee.isPending || rejectFee.isPending}
+                      onClick={() => void decideInvitationFee(row.id, 'reject')}
+                    >
+                      {t('sellerAppraisals.rejectFee')}
+                    </Button>
+                  </>
+                )}
+                {['PENDING', 'FEE_PROPOSED'].includes(row.status) && (
+                  <Button
+                    variant="outline"
+                    disabled={cancelInvite.isPending || acceptFee.isPending || rejectFee.isPending}
+                    onClick={() => void cancelInvitation(row.id)}
+                  >
+                    {t('sellerAppraisals.cancel')}
+                  </Button>
+                )}
+              </div>
             </article>
           ))
         )}

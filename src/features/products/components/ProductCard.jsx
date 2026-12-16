@@ -7,6 +7,8 @@ import { ProductPrice } from '@/components/common/ProductPrice'
 import { CompareToggleButton } from '@/features/products/components/CompareToggleButton'
 import { cn } from '@/lib/utils'
 
+import { VerifiedAppraiserBadge } from './VerifiedAppraiserBadge'
+
 const CONDITION_BADGE_TONES = {
   NEW: 'bg-emerald-50/95 text-emerald-800 ring-emerald-200/90',
   LIKE_NEW: 'bg-sky-50/95 text-sky-800 ring-sky-200/90',
@@ -46,6 +48,7 @@ function formatRelativeListingTime(isoValue, locale) {
  *   condition?: string,
  *   conditionLabel: string,
  *   statusLabel?: string,
+ *   verifiedAppraiserId?: string | null,
  *   createdAt?: string,
  *   isWishlisted?: boolean,
  *   wishlistPending?: boolean,
@@ -62,6 +65,7 @@ export function ProductCard({
   condition,
   conditionLabel,
   statusLabel,
+  verifiedAppraiserId,
   createdAt,
   isWishlisted = false,
   wishlistPending = false,
@@ -90,15 +94,20 @@ export function ProductCard({
             onError={onImageError}
           />
 
-          {topBadge && (
-            <span
-              className={cn(
-                'absolute top-2 left-2 rounded-md px-2 py-0.5 text-[11px] leading-5 font-medium ring-1 backdrop-blur-[2px]',
-                badgeTone,
+          {(topBadge || verifiedAppraiserId) && (
+            <div className="absolute top-2 right-11 left-2 flex flex-wrap items-center gap-1.5">
+              {topBadge && (
+                <span
+                  className={cn(
+                    'rounded-md px-2 py-0.5 text-[11px] leading-5 font-medium ring-1 backdrop-blur-[2px]',
+                    badgeTone,
+                  )}
+                >
+                  {topBadge}
+                </span>
               )}
-            >
-              {topBadge}
-            </span>
+              {verifiedAppraiserId && <VerifiedAppraiserBadge iconOnly />}
+            </div>
           )}
         </div>
 
@@ -109,6 +118,7 @@ export function ProductCard({
 
           <ProductPrice
             value={price}
+            maximumFractionDigits={0}
             className="text-base leading-6 font-bold tracking-tight text-foreground tabular-nums"
           />
 
@@ -145,7 +155,7 @@ export function ProductCard({
               aria-pressed={isWishlisted}
               aria-label={t(isWishlisted ? 'wishlist.savedAction' : 'wishlist.saveAction')}
               className={cn(
-                'inline-flex size-8 items-center justify-center rounded-full border border-border/80 bg-background/90 text-foreground/80 shadow-xs backdrop-blur-[2px] transition-colors outline-none hover:bg-background hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+                'inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-background/85 text-foreground/80 shadow-xs backdrop-blur-[2px] transition-colors outline-none hover:bg-background hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
                 isWishlisted && 'text-destructive',
               )}
             >

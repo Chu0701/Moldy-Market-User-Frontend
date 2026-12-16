@@ -1,16 +1,19 @@
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { apiClient } from '@/services/api/client'
+import { clearAccessToken, getAccessToken } from '@/lib/tokenStorage'
 import {
   login,
   logout,
   refreshSession,
+  restoreSession,
   registerAccount,
   resendVerification,
   verifyEmail,
 } from './authService'
 
 afterEach(() => {
+  clearAccessToken()
   vi.restoreAllMocks()
 })
 
@@ -95,4 +98,17 @@ test('logs out with browser credentials and no request body', async () => {
     headers: { 'X-Moldy-Auth': '1' },
     withCredentials: true,
   })
+})
+
+test('restores the access token in memory through the cookie session', async () => {
+  const accessToken = 'restored-access-token'
+  vi.spyOn(apiClient, 'post').mockResolvedValue({
+    status: 200,
+    data: { success: true, code: 'SUCCESS', data: { accessToken } },
+  })
+
+  await restoreSession()
+
+  expect(getAccessToken()).toBe(accessToken)
+  expect(localStorage.getItem('moldy-market:user:access-token')).toBeNull()
 })

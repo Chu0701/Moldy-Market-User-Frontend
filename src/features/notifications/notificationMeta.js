@@ -83,7 +83,7 @@ export function getNotificationVisual(type) {
   }
 }
 
-/** @param {{ relatedEntityType?: string | null, relatedEntityId?: string | null }} item */
+/** @param {{ type?: string | null, relatedEntityType?: string | null, relatedEntityId?: string | null }} item */
 export function getNotificationLink(item) {
   const entityType = item?.relatedEntityType
   const entityId = item?.relatedEntityId
@@ -91,6 +91,22 @@ export function getNotificationLink(item) {
     return {
       to: `/orders/${encodeURIComponent(entityId)}`,
       actionKey: 'notifications.actions.viewOrder',
+    }
+  }
+  if (entityType === 'APPRAISAL_ASSIGNMENT' && entityId) {
+    return {
+      to: `/appraisals/assignments/${encodeURIComponent(entityId)}`,
+      actionKey: 'notifications.actions.viewAppraisal',
+    }
+  }
+  if (
+    entityType === 'APPRAISAL_REPORT' ||
+    entityType === 'APPRAISAL_REQUEST' ||
+    item?.type?.startsWith('APPRAISAL_')
+  ) {
+    return {
+      to: '/appraisals',
+      actionKey: 'notifications.actions.viewAppraisal',
     }
   }
   if (entityType === 'WITHDRAWAL') {
@@ -105,7 +121,25 @@ export function getNotificationLink(item) {
       actionKey: 'notifications.actions.viewPayment',
     }
   }
+  if (entityType === 'OFFER' || item?.type?.startsWith('OFFER_')) {
+    return {
+      to: '/offers',
+      actionKey: 'notifications.actions.viewOffer',
+    }
+  }
   return null
+}
+
+/** @param {string | null | undefined} message @param {string | undefined} language */
+export function formatNotificationMessage(message, language) {
+  if (typeof message !== 'string') return message
+  const locale = language === 'en' ? 'en-US' : 'vi-VN'
+  return message.replace(/\b(\d{4,})(?:[.,]0+)?\s*VND\b/gi, (_, digits) => {
+    const formatted = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(
+      Number(digits),
+    )
+    return `${formatted} ₫`
+  })
 }
 
 /** @param {string | null | undefined} value */

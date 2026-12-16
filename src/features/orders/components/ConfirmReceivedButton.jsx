@@ -11,7 +11,9 @@ export function ConfirmReceivedButton({ order }) {
   const [confirming, setConfirming] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
 
-  if (!order || order.status !== 'DELIVERED') return null
+  if (order?.status !== 'DELIVERED' || order.paymentStatus !== 'SUCCESSFUL' || !order.paidAt) {
+    return null
+  }
 
   async function handleConfirm() {
     setErrorMessage(null)

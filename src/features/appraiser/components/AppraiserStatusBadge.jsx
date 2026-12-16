@@ -1,39 +1,59 @@
 import { useTranslation } from 'react-i18next'
 
+import { cn } from '@/lib/utils'
+
 const statusTone = {
-  PENDING: 'bg-warning/10 text-warning',
-  OPEN: 'bg-info/10 text-info',
-  ASSIGNED: 'bg-info/10 text-info',
-  IN_PROGRESS: 'bg-warning/10 text-warning',
-  SUBMITTED: 'bg-warning/10 text-warning',
-  ACTIVE: 'bg-success/10 text-success',
-  ACCEPTED: 'bg-success/10 text-success',
-  COMPLETED: 'bg-success/10 text-success',
-  PAID: 'bg-success/10 text-success',
-  BASIC: 'bg-info/10 text-info',
-  ADVANCED: 'bg-success/10 text-success',
-  REJECTED: 'bg-destructive/10 text-destructive',
-  CANCELLED: 'bg-muted text-muted-foreground',
-  WITHDRAWN: 'bg-muted text-muted-foreground',
-  EXPIRED: 'bg-muted text-muted-foreground',
-  INACTIVE: 'bg-muted text-muted-foreground',
-  SUSPENDED: 'bg-destructive/10 text-destructive',
-  UNVERIFIED: 'bg-muted text-muted-foreground',
-  EARNED: 'bg-info/10 text-info',
+  // Waiting for seller / admin / counterparty action -> amber
+  PENDING: 'waiting',
+  SUBMITTED: 'waiting',
+  AWAITING_REVIEW: 'waiting',
+  // Active / Open / In progress -> blue
+  OPEN: 'info',
+  ASSIGNED: 'info',
+  IN_PROGRESS: 'info',
+  BASIC: 'info',
+  EARNED: 'info',
+  // Completed / Accepted / Active -> green
+  ACTIVE: 'success',
+  ACCEPTED: 'success',
+  COMPLETED: 'success',
+  PAID: 'success',
+  ADVANCED: 'success',
+  // Cancelled / Expired / Withdrawn / Inactive -> gray
+  CANCELLED: 'neutral',
+  EXPIRED: 'neutral',
+  WITHDRAWN: 'neutral',
+  INACTIVE: 'neutral',
+  NOT_REGISTERED: 'neutral',
+  UNVERIFIED: 'neutral',
+  // Rejected / Revision requested / Suspended -> soft red
+  REJECTED: 'restricted',
+  REVISION_REQUESTED: 'restricted',
+  SUSPENDED: 'restricted',
 }
 
-/** @param {{ domain: string, status?: string|null }} props */
-export function AppraiserStatusBadge({ domain, status }) {
+/** @param {{ domain: string, status?: string|null, size?: 'sm'|'md', className?: string }} props */
+export function AppraiserStatusBadge({ domain, status, size = 'md', className }) {
   const { t } = useTranslation()
   const key = typeof status === 'string' ? status : 'UNKNOWN'
   const labelKey = `appraiser.status.${domain}.${key}`
   const label = t(labelKey, { defaultValue: t('appraiser.status.unknown') })
+  const tone = statusTone[key]
 
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone[key] ?? 'bg-muted text-muted-foreground'}`}
+      className={cn(
+        'appraisal-status',
+        tone && `appraisal-status-${tone}`,
+        size === 'sm' ? 'min-h-6 px-2 py-0.5 text-[11px]' : 'min-h-7 px-2.5 py-1 text-xs',
+        className,
+      )}
     >
-      {label}
+      <span
+        aria-hidden="true"
+        className={cn('appraisal-status-dot', tone && `appraisal-status-dot-${tone}`)}
+      />
+      <span>{label}</span>
     </span>
   )
 }

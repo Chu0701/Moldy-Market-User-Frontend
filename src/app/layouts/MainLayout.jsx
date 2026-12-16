@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
-  Tag,
   User,
   Wallet,
 } from 'lucide-react'
@@ -23,6 +22,7 @@ import { Link, NavLink, Outlet, useNavigation } from 'react-router'
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
 import { Logo } from '@/components/common/Logo'
 import { ProductPrice } from '@/components/common/ProductPrice'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { HeaderSearchBar } from '@/components/navigation/HeaderSearchBar'
 import { useDetailsDismiss } from '@/hooks/useDetailsDismiss'
 import { cn } from '@/lib/utils'
@@ -131,7 +131,6 @@ export function MainLayout() {
   ]
 
   const sellingMenuLinks = [
-    { to: '/my-products', label: 'products.mine.title', icon: Tag },
     { to: '/appraisers', label: 'appraiserDirectory.title', icon: ShieldCheck },
     { to: '/appraisals', label: 'sellerAppraisals.title', icon: ShieldCheck },
     ...storeMenuLinks,
@@ -143,7 +142,6 @@ export function MainLayout() {
     { to: '/disputes', label: 'disputes.title', icon: AlertTriangle },
   ]
 
-  const userInitial = profile?.fullName?.trim().charAt(0).toUpperCase() || 'M'
   const trustTierKey =
     typeof profile?.trustPoints === 'number' ? getTrustTierKey(profile.trustPoints) : null
   const appraiserMenuLinks = profile
@@ -155,12 +153,6 @@ export function MainLayout() {
             : 'appraiser.nav.become',
           icon: ShieldCheck,
         },
-      ]
-    : []
-  const adminAppraiserMenuLinks = profile?.roles?.includes('ADMIN')
-    ? [
-        { to: '/admin/appraisers', label: 'adminAppraisers.title', icon: ShieldCheck },
-        { to: '/admin/commissions', label: 'adminAppraisers.commissionsTitle', icon: ShieldCheck },
       ]
     : []
 
@@ -179,14 +171,14 @@ export function MainLayout() {
           isScrolled ? 'bg-background/95 shadow-xs backdrop-blur-sm' : 'bg-background',
         )}
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 md:flex-nowrap md:gap-5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-8 sm:py-3 md:flex-nowrap md:gap-5">
           <Logo />
 
           <HeaderSearchBar />
 
           <nav
             aria-label={t('navigation.main')}
-            className="order-2 flex shrink-0 items-center gap-1 sm:gap-1.5 md:order-3"
+            className="order-2 flex shrink-0 items-center gap-0.5 max-[359px]:max-w-full max-[359px]:flex-wrap sm:gap-1.5 md:order-3"
           >
             {isSignedIn ? (
               <>
@@ -234,177 +226,62 @@ export function MainLayout() {
                     aria-label={t('profile.title')}
                     className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-full border border-border bg-surface-subtle p-1 pr-2 transition-colors outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
                   >
-                    {profile?.avatarUrl ? (
-                      <img
-                        src={profile.avatarUrl}
-                        alt=""
-                        className="size-7 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-                      >
-                        {userInitial}
-                      </span>
-                    )}
+                    <UserAvatar src={profile?.avatarUrl} name={profile?.fullName} size="sm" />
                     <ChevronDown
                       aria-hidden="true"
                       className="size-3.5 text-muted-foreground transition-transform duration-150 group-open:rotate-180 motion-reduce:transform-none"
                     />
                   </summary>
 
-                  <div className="kn-popover-enter absolute right-0 z-40 mt-2 grid max-h-[80dvh] w-64 max-w-[calc(100vw-2rem)] gap-1 overflow-y-auto rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lg">
-                    {profile?.fullName && (
-                      <div className="flex items-center gap-2.5 border-b border-border px-2.5 py-2">
-                        {profile.avatarUrl ? (
-                          <img
-                            src={profile.avatarUrl}
-                            alt=""
-                            className="size-9 shrink-0 rounded-full border border-border object-cover"
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-                          >
-                            {userInitial}
-                          </span>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-foreground">
-                            {profile.fullName}
-                          </p>
-                          {profile.email && (
-                            <p className="truncate text-xs text-muted-foreground">
-                              {profile.email}
+                  <div className="kn-popover-enter absolute right-0 z-40 mt-2 flex max-h-[min(80dvh,calc(100dvh-5rem))] w-64 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg">
+                    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+                      {profile?.fullName && (
+                        <div className="flex items-center gap-2.5 border-b border-border px-2.5 py-2">
+                          <UserAvatar src={profile.avatarUrl} name={profile.fullName} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-foreground">
+                              {profile.fullName}
                             </p>
-                          )}
-                          {trustTierKey && (
-                            <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                              <ShieldCheck aria-hidden="true" className="size-3 text-success" />
-                              <span>{t(`profile.trustTiers.${trustTierKey}`)}</span>
-                            </span>
-                          )}
+                            {profile.email && (
+                              <p className="truncate text-xs text-muted-foreground">
+                                {profile.email}
+                              </p>
+                            )}
+                            {trustTierKey && (
+                              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                                <ShieldCheck aria-hidden="true" className="size-3 text-success" />
+                                <span>{t(`profile.trustTiers.${trustTierKey}`)}</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
+                      )}
+
+                      <div className="grid gap-0.5 py-1">
+                        <NavLink
+                          to="/profile"
+                          end
+                          onClick={closeProfileMenu}
+                          className={({ isActive }) =>
+                            cn(
+                              'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                              isActive && 'bg-accent font-medium text-accent-foreground',
+                            )
+                          }
+                        >
+                          <User
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
+                          <span>{t('profile.title')}</span>
+                        </NavLink>
                       </div>
-                    )}
 
-                    <div className="grid gap-0.5 py-1">
-                      <NavLink
-                        to="/profile"
-                        end
-                        onClick={closeProfileMenu}
-                        className={({ isActive }) =>
-                          cn(
-                            'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                            isActive && 'bg-accent font-medium text-accent-foreground',
-                          )
-                        }
-                      >
-                        <User
-                          aria-hidden="true"
-                          className="size-4 shrink-0 text-muted-foreground"
-                        />
-                        <span>{t('profile.title')}</span>
-                      </NavLink>
-                    </div>
-
-                    <div className="grid gap-0.5 border-t border-border py-1">
-                      <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                        {t('profile.groups.buying')}
-                      </p>
-                      {buyingMenuLinks.map(({ to, label, icon: Icon }) => (
-                        <NavLink
-                          key={to}
-                          to={to}
-                          onClick={closeProfileMenu}
-                          className={({ isActive }) =>
-                            cn(
-                              'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                              isActive && 'bg-accent font-medium text-accent-foreground',
-                            )
-                          }
-                        >
-                          <Icon
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                          <span>{t(label)}</span>
-                        </NavLink>
-                      ))}
-                    </div>
-
-                    <div className="grid gap-0.5 border-t border-border py-1">
-                      <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                        {t('profile.groups.selling')}
-                      </p>
-                      {sellingMenuLinks.map(({ to, label, icon: Icon }) => {
-                        const isOpenStoreCta = to === '/open-store'
-                        return (
-                          <NavLink
-                            key={to}
-                            to={to}
-                            end={to === '/store'}
-                            onClick={closeProfileMenu}
-                            className={({ isActive }) =>
-                              cn(
-                                'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                                isOpenStoreCta && 'font-semibold text-foreground',
-                                isActive && 'bg-accent font-medium text-accent-foreground',
-                              )
-                            }
-                          >
-                            <Icon
-                              aria-hidden="true"
-                              className={cn(
-                                'size-4 shrink-0',
-                                isOpenStoreCta ? 'text-foreground' : 'text-muted-foreground',
-                              )}
-                            />
-                            <span className="truncate">{t(label)}</span>
-                          </NavLink>
-                        )
-                      })}
-                    </div>
-
-                    <div className="grid gap-0.5 border-t border-border py-1">
-                      <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                        {t('profile.groups.finance')}
-                      </p>
-                      {financeMenuLinks.map(({ to, label, icon: Icon, showBalance }) => (
-                        <NavLink
-                          key={to}
-                          to={to}
-                          onClick={closeProfileMenu}
-                          className={({ isActive }) =>
-                            cn(
-                              'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-                              isActive && 'bg-accent font-medium text-accent-foreground',
-                            )
-                          }
-                        >
-                          <Icon
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                          <span className="min-w-0 flex-1 truncate">{t(label)}</span>
-                          {showBalance && cachedAvailableBalance != null && (
-                            <ProductPrice
-                              value={cachedAvailableBalance}
-                              className="shrink-0 text-[11px] font-medium text-muted-foreground tabular-nums"
-                            />
-                          )}
-                        </NavLink>
-                      ))}
-                    </div>
-
-                    {appraiserMenuLinks.length > 0 && (
                       <div className="grid gap-0.5 border-t border-border py-1">
-                        <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                          {t('appraiser.workspaceLabel')}
+                        <p className="px-2.5 pt-1 pb-0.5 text-xs font-semibold text-muted-foreground">
+                          {t('profile.groups.buying')}
                         </p>
-                        {appraiserMenuLinks.map(({ to, label, icon: Icon }) => (
+                        {buyingMenuLinks.map(({ to, label, icon: Icon }) => (
                           <NavLink
                             key={to}
                             to={to}
@@ -424,28 +301,101 @@ export function MainLayout() {
                           </NavLink>
                         ))}
                       </div>
-                    )}
 
-                    {adminAppraiserMenuLinks.length > 0 && (
                       <div className="grid gap-0.5 border-t border-border py-1">
-                        {adminAppraiserMenuLinks.map(({ to, label, icon: Icon }) => (
+                        <p className="px-2.5 pt-1 pb-0.5 text-xs font-semibold text-muted-foreground">
+                          {t('profile.groups.selling')}
+                        </p>
+                        {sellingMenuLinks.map(({ to, label, icon: Icon }) => {
+                          const isOpenStoreCta = to === '/open-store'
+                          return (
+                            <NavLink
+                              key={to}
+                              to={to}
+                              end={to === '/store'}
+                              onClick={closeProfileMenu}
+                              className={({ isActive }) =>
+                                cn(
+                                  'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                                  isOpenStoreCta && 'font-semibold text-foreground',
+                                  isActive && 'bg-accent font-medium text-accent-foreground',
+                                )
+                              }
+                            >
+                              <Icon
+                                aria-hidden="true"
+                                className={cn(
+                                  'size-4 shrink-0',
+                                  isOpenStoreCta ? 'text-foreground' : 'text-muted-foreground',
+                                )}
+                              />
+                              <span className="truncate">{t(label)}</span>
+                            </NavLink>
+                          )
+                        })}
+                      </div>
+
+                      <div className="grid gap-0.5 border-t border-border py-1">
+                        <p className="px-2.5 pt-1 pb-0.5 text-xs font-semibold text-muted-foreground">
+                          {t('profile.groups.finance')}
+                        </p>
+                        {financeMenuLinks.map(({ to, label, icon: Icon, showBalance }) => (
                           <NavLink
                             key={to}
                             to={to}
                             onClick={closeProfileMenu}
-                            className="inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                            className={({ isActive }) =>
+                              cn(
+                                'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                                isActive && 'bg-accent font-medium text-accent-foreground',
+                              )
+                            }
                           >
                             <Icon
                               aria-hidden="true"
                               className="size-4 shrink-0 text-muted-foreground"
                             />
-                            <span>{t(label)}</span>
+                            <span className="min-w-0 flex-1 truncate">{t(label)}</span>
+                            {showBalance && cachedAvailableBalance != null && (
+                              <ProductPrice
+                                value={cachedAvailableBalance}
+                                maximumFractionDigits={0}
+                                className="shrink-0 text-[11px] font-medium text-muted-foreground tabular-nums"
+                              />
+                            )}
                           </NavLink>
                         ))}
                       </div>
-                    )}
 
-                    <div className="border-t border-border pt-1">
+                      {appraiserMenuLinks.length > 0 && (
+                        <div className="grid gap-0.5 border-t border-border py-1">
+                          <p className="px-2.5 pt-1 pb-0.5 text-xs font-semibold text-muted-foreground">
+                            {t('appraiser.workspaceLabel')}
+                          </p>
+                          {appraiserMenuLinks.map(({ to, label, icon: Icon }) => (
+                            <NavLink
+                              key={to}
+                              to={to}
+                              onClick={closeProfileMenu}
+                              className={({ isActive }) =>
+                                cn(
+                                  'inline-flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                                  isActive && 'bg-accent font-medium text-accent-foreground',
+                                )
+                              }
+                            >
+                              <Icon
+                                aria-hidden="true"
+                                className="size-4 shrink-0 text-muted-foreground"
+                              />
+                              <span>{t(label)}</span>
+                            </NavLink>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="shrink-0 border-t border-border bg-popover p-1.5">
                       <button
                         type="button"
                         disabled={isSigningOut}
@@ -477,18 +427,22 @@ export function MainLayout() {
               <>
                 <Link
                   to="/register"
-                  className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-foreground/85 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="hidden min-h-10 items-center rounded-md px-3 text-sm font-medium text-foreground/85 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
                 >
                   {t('navigation.register')}
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-foreground/85 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-10 items-center rounded-md px-1.5 text-[13px] font-medium text-foreground/85 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:px-3 sm:text-sm"
                 >
                   {t('navigation.login')}
                 </Link>
                 <span aria-hidden="true" className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
-                <Button asChild size="sm" className="min-h-10 rounded-md px-3.5 font-semibold">
+                <Button
+                  asChild
+                  size="sm"
+                  className="min-h-9 rounded-md px-2 text-[13px] font-semibold sm:min-h-10 sm:px-3.5 sm:text-sm"
+                >
                   <Link to="/open-store">{t('navigation.sellNow')}</Link>
                 </Button>
               </>
@@ -516,12 +470,14 @@ export function MainLayout() {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="space-y-1">
             <p className="font-heading text-base font-semibold text-foreground">{t('app.name')}</p>
-            <p className="text-sm leading-6 text-muted-foreground">{t('app.tagline')}</p>
+            <p className="text-sm leading-6 text-muted-foreground">{t('footer.demoNote')}</p>
           </div>
-          <p className="inline-flex items-center gap-2 text-xs leading-5 text-muted-foreground sm:text-sm">
-            <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-success" />
-            <span>{t('footer.escrowNote')}</span>
-          </p>
+          <Link
+            to="/about"
+            className="inline-flex min-h-10 items-center self-start rounded-sm text-sm font-medium text-foreground underline underline-offset-4 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+          >
+            {t('about.link')}
+          </Link>
         </div>
       </footer>
     </div>

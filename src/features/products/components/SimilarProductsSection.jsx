@@ -79,6 +79,7 @@ export function SimilarProductsSection({ categoryId, currentProductId }) {
             onImageError={() => query.refetch()}
             createdAt={product.createdAt}
             conditionLabel={t(conditionKeys[product.condition] ?? 'products.conditions.unknown')}
+            verifiedAppraiserId={product.verifiedAppraiserId}
           />
         ))}
       </ProductGrid>

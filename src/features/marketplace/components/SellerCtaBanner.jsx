@@ -5,40 +5,20 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/features/auth/hooks/useSession'
 import { getStoreContext } from '@/features/stores/getStoreContext'
-import { useRevealOnScroll } from '@/hooks/useRevealOnScroll'
-import { cn } from '@/lib/utils'
 
 export function SellerCtaBanner() {
   const { t } = useTranslation()
   const { hasAccessToken, profileQuery } = useSession()
-  const { ref, isVisible } = useRevealOnScroll()
 
   const storeContext = hasAccessToken ? getStoreContext(profileQuery.data) : { kind: 'none' }
   const hasStore = storeContext.kind === 'owner' || storeContext.kind === 'staff'
 
   return (
-    <section
-      ref={ref}
-      aria-labelledby="seller-cta-heading"
-      className={cn(
-        'py-6 transition-[opacity,transform] duration-400 ease-out motion-reduce:transform-none motion-reduce:transition-none sm:py-8',
-        isVisible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
-      )}
-    >
+    <section aria-labelledby="seller-cta-heading" className="py-6 sm:py-8">
       <div className="relative overflow-hidden rounded-2xl bg-foreground px-6 py-8 text-background shadow-sm sm:px-10 sm:py-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-30"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 90% 20%, rgba(251, 146, 60, 0.35), transparent 45%)',
-          }}
-        />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl space-y-2">
-            <p className="text-xs font-semibold tracking-widest text-background/70 uppercase">
-              {t('sellerBanner.eyebrow')}
-            </p>
+            <p className="text-xs font-medium text-background/70">{t('sellerBanner.eyebrow')}</p>
             <h2
               id="seller-cta-heading"
               className="text-2xl font-semibold tracking-tight text-background sm:text-3xl"

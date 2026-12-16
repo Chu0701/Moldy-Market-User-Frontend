@@ -96,6 +96,7 @@ export function ProductSearchForm({
 
   return (
     <Form
+      className="product-search-form"
       ref={formRef}
       key={JSON.stringify(params)}
       method="get"
@@ -141,7 +142,7 @@ export function ProductSearchForm({
             return (
               <label
                 key={value}
-                className="mb-0 inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium tracking-normal text-foreground normal-case transition-colors hover:border-foreground/40 has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground"
+                className="mb-0 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-1.5 text-xs font-medium tracking-normal text-foreground normal-case transition-colors hover:border-foreground/40 has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground"
               >
                 <input
                   type="checkbox"
@@ -233,7 +234,7 @@ export function ProductSearchForm({
       <input type="hidden" name="page" value="1" />
       <input type="hidden" name="size" value={params.size} />
 
-      <div className="sticky bottom-0 -mx-1 flex flex-col gap-2 border-t border-border bg-surface-subtle/95 px-1 pt-3 backdrop-blur-xs">
+      <div className="flex flex-col gap-2 border-t border-border pt-3 max-lg:sticky max-lg:bottom-0 max-lg:-mx-1 max-lg:bg-surface-subtle/95 max-lg:px-1 max-lg:pb-2 max-lg:backdrop-blur-xs">
         <Button type="submit" className="min-h-10 w-full">
           {t('navigation.search')}
         </Button>

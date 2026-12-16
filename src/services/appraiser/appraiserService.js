@@ -47,11 +47,12 @@ export async function getActiveAppraisers({ categoryId, page = 1, size = 20, sig
   return normalizeSpringPage(unwrap(response))
 }
 
-/** @param {{ appraiserId: string, signal?: AbortSignal }} options */
-export async function getPublicAppraiserProfile({ appraiserId, signal }) {
-  const response = await apiClient.get(`/api/v1/appraisers/${encodeURIComponent(appraiserId)}`, {
-    signal,
-  })
+/** @param {{ appraiserProfileId: string, signal?: AbortSignal }} options */
+export async function getPublicAppraiserProfile({ appraiserProfileId, signal }) {
+  const response = await apiClient.get(
+    `/api/v1/appraisers/${encodeURIComponent(appraiserProfileId)}`,
+    { signal },
+  )
   return unwrap(response)
 }
 

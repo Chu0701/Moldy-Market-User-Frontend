@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { Button } from '@/components/ui/button'
+import { useConfirm } from '@/components/confirmation/confirmContext'
 import { AppraiserStatusBadge } from '@/features/appraiser/components/AppraiserStatusBadge'
 import {
   useAdminAppraiserAction,
@@ -17,6 +18,7 @@ const statuses = ['', 'PENDING', 'ACTIVE', 'SUSPENDED', 'INACTIVE', 'REJECTED']
 
 export function AdminAppraisersPage() {
   const { t } = useTranslation()
+  const { confirm } = useConfirm()
   const [status, setStatus] = useState('PENDING')
   const [page, setPage] = useState(1)
   const [expandedId, setExpandedId] = useState('')
@@ -30,19 +32,27 @@ export function AdminAppraisersPage() {
       : skipToken,
     retry: false,
   })
-  async function run(actionName, appraiserId) {
+  async function run(actionName, appraiser) {
     setError('')
-    let params = { action: actionName, appraiserId }
-    if (actionName === 'reject') {
-      const rejectionReason = window.prompt(t('adminAppraisers.rejectPrompt'))
-      if (!rejectionReason?.trim()) return
-      params.rejectionReason = rejectionReason.trim()
-    }
-    if (actionName === 'suspend') {
-      const reason = window.prompt(t('adminAppraisers.suspendPrompt'))
-      if (!reason?.trim()) return
-      params.reason = reason.trim()
-      params.suspensionUntil = null
+    const params = { action: actionName, appraiserId: appraiser.id }
+    if (actionName === 'reject' || actionName === 'suspend') {
+      const rejecting = actionName === 'reject'
+      const key = rejecting ? 'confirmation.rejectAppraiser' : 'confirmation.suspendAppraiser'
+      await confirm({
+        title: t(key + '.title'),
+        description: t(key + '.description'),
+        targetLabel: appraiser.fullName ?? appraiser.id,
+        severity: 'danger',
+        confirmText: t('adminAppraisers.' + actionName),
+        requireReason: { label: t('confirmation.reason'), minLength: 1, maxLength: 2000 },
+        onConfirm: ({ reason }) =>
+          action.mutateAsync({
+            ...params,
+            ...(rejecting ? { rejectionReason: reason } : { reason, suspensionUntil: null }),
+          }),
+        getErrorMessage: () => t('adminAppraisers.actionError'),
+      })
+      return
     }
     try {
       await action.mutateAsync(params)
@@ -129,14 +139,14 @@ export function AdminAppraisersPage() {
                     <>
                       <Button
                         disabled={action.isPending}
-                        onClick={() => void run('approve', appraiser.id)}
+                        onClick={() => void run('approve', appraiser)}
                       >
                         {t('adminAppraisers.approve')}
                       </Button>
                       <Button
                         variant="destructive"
                         disabled={action.isPending}
-                        onClick={() => void run('reject', appraiser.id)}
+                        onClick={() => void run('reject', appraiser)}
                       >
                         {t('adminAppraisers.reject')}
                       </Button>
@@ -146,7 +156,7 @@ export function AdminAppraisersPage() {
                     <Button
                       variant="outline"
                       disabled={action.isPending}
-                      onClick={() => void run('suspend', appraiser.id)}
+                      onClick={() => void run('suspend', appraiser)}
                     >
                       {t('adminAppraisers.suspend')}
                     </Button>
@@ -154,7 +164,7 @@ export function AdminAppraisersPage() {
                   {appraiser.status === 'SUSPENDED' && (
                     <Button
                       disabled={action.isPending}
-                      onClick={() => void run('resume', appraiser.id)}
+                      onClick={() => void run('resume', appraiser)}
                     >
                       {t('adminAppraisers.resume')}
                     </Button>

@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 
 import { queryClient } from '@/app/providers/queryClient'
 import { ToastProvider } from '@/components/feedback/ToastProvider'
@@ -7,7 +8,9 @@ import { ToastProvider } from '@/components/feedback/ToastProvider'
 export function AppProviders({ children }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <ConfirmProvider>{children}</ConfirmProvider>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

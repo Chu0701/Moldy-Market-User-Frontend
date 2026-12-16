@@ -282,6 +282,7 @@ Frontend có thể dùng `permissions` để hiển thị thao tác phù hợp. 
 | Số dư ví / Escrow / Rút tiền | `WalletController`, `EscrowController`, `WithdrawalController` | `GET /api/v1/wallets/{userId}/balance`; `/api/v1/escrows/{hold,orders/{id}/capture,orders/{id}/release}`; `/api/v1/withdrawals/**` | **B2 MỞ:** chỉ yêu cầu `authenticated()`, chưa có `@PreAuthorize` | U, A | `NOT_STARTED` |
 | Voucher (Platform & Store) | `VoucherController` | `GET /api/vouchers/{code}` (authenticated); Shop `@IsOwner`: `POST/GET /api/shop/vouchers`, `GET/PUT/DELETE /api/shop/vouchers/{code}` (`DELETE` trả 204); Admin `@IsAdmin`: `POST/GET /api/admin/vouchers`, `GET /api/admin/vouchers/{code}` | `DiscountType`: `PERCENT\|FIXED`; `VoucherIssuer`: `PLATFORM\|STORE`; `CreateVoucherRequest { code(<=50), discountType, discountValue(>0), remainingQuantity(>0), expiredAt(ISO), minimumOrderValue?(>=0), maximumDiscount?(>0) }` | U, A | `NOT_STARTED` |
 | Auto pricing & Reference price | `AutoPricingController`, `ReferencePriceController` | `POST /api/pricing/auto` (`@IsUser`); CRUD `/api/admin/reference-prices` (`@IsAdmin`, Spring `Page`) | `AutoPricingRequest { categoryId, modelId, origin("OFFICIAL_VN"), warrantyStatus(UNDER_WARRANTY\|EXPIRED_UNDER_1Y\|EXPIRED_OVER_1Y), conditionLevel(NEW\|SCRATCHED\|PARTIAL_DAMAGE\|HEAVILY_DAMAGED), usageMonths(>=0) }`; `AutoPricingResponse { pricingMode, status, suggestedPrice, referencePrice, deprecationFactor, conditionFactor, warrantyFactor, referenceModelName, referencePriceUpdatedAt, disclaimer, reason }` | U, A | `NOT_STARTED` |
+| iPhone catalog and market asking prices | `CatalogController`, `ProductController` | Public GET `/api/v1/catalog/variants?categoryId={uuid}` and `/api/v1/catalog/variants/{key}/price-references`; existing product POST, PUT and GET | Catalog variant `{ key, brand, model, storage }`; optional product `catalogVariantKey`; PUT empty string clears it. Invalid category/variant pairs return `PRODUCT_CATALOG_VARIANT_INVALID`. Price references return `{ source, kind, condition, sampleCount, medianPriceVnd, observedAt, samples }`; pilot serves used Chợ Tốt asking prices only, with at least 5 distinct listings in 30 days. | U | `IMPLEMENTED` |
 | Hồ sơ Appraiser (User & Admin) | `AppraiserController`, `AdminAppraiserController` | `/api/v1/appraisers/{register,me,me/status,active,{id},me/deactivate,me/reactivate}`; `/api/v1/admin/appraisers/**` (`hasRole('ADMIN')`) | Cần HTTP audit; thay thế hoàn toàn `/api/pricing/appraiser/*` cũ | U, A | `NOT_STARTED` |
 | Quy trình thẩm định (Appraisal 6 bước) | `AppraisalRequest*`, `AppraiserApplication*`, `AppraisalInvitation*`, `AppraisalAssignment*`, `AppraisalReport*`, `AppraisalReview*` | `/api/v1/appraisal-requests/**`, `/api/v1/appraisal-applications/**`, `/api/v1/appraisal-invitations/**`, `/api/v1/appraisal-assignments/**`, `/api/v1/appraisal-reports/**`, `/api/v1/appraisal-reviews/**` | **Cần HTTP/security audit** (xem `HANDOFF-APPRAISER-FRONTEND.md`); `AppraisalConversationService` còn placeholder `UUID.randomUUID()` | U | `NOT_STARTED` |
 | Hoa hồng Appraiser | `AppraiserCommissionController` | `GET /api/v1/appraiser/commissions/my`, `GET /{commissionId}` | Đã đăng nhập; trả **RAW JSON** (không bọc `ApiResponse`) | U | `NOT_STARTED` |
@@ -655,6 +656,13 @@ Frontend full test pass **406/406 trong 44 file**; npm run format, lint, format:
 
 ## 8. Bảo trì tài liệu
 
+### Yêu cầu thẩm định khi đăng sản phẩm — 2026-12-04
+
+- `POST /api/v1/products` nhận thêm `requestAppraisal: true` cho shop có quyền `PRODUCT_CREATE` và `APPRAISAL_REQUEST_CREATE`. Backend tạo sản phẩm `PENDING_APPRAISAL` và yêu cầu `OPEN` trong một giao dịch. Thiếu cờ thì đăng như trước.
+- `GET /api/v1/appraisal-requests/market/open` lọc trước phân trang theo danh mục chuyên môn của thẩm định viên đang hoạt động. Danh mục cha bao gồm các danh mục con. Backend kiểm tra cùng quy tắc khi xem yêu cầu mở, ứng tuyển, mời và phân công. Chi tiết yêu cầu có thể kèm `listing` với tên, mô tả, tình trạng và ảnh.
+- Sản phẩm chờ thẩm định cần ảnh và mô tả. Thẩm định viên gọi `POST /api/v1/appraisal-assignments/claim/{requestId}` để nhận và bắt đầu trực tiếp. Báo cáo ở `SUBMITTED` cho đến khi shop quyết định.
+- Shop duyệt báo cáo thì Backend đăng sản phẩm với `assessedValue`. Chi tiết tin có `verifiedAppraiserId` dùng mở hồ sơ công khai. Từ chối thì đóng lượt cũ, tạo lượt chờ mới. Sau ba lần từ chối, gian hàng tạm dừng tạo/nhận yêu cầu đăng bài thẩm định trong 24 giờ.
+
 ### Ghi nhận khi bàn giao Appraiser — 2026-11-21
 
 Decision update sau khi Chu trả lời “duyệt 4 điểm” ngày 2026-11-21: chặn appraiser thẩm định sản phẩm của bản thân/shop sở hữu/shop đang làm staff; phải enforce ở apply, accept invitation và tạo/nhận assignment. BUSINESS_APPROVED, BACKEND_IMPLEMENTATION_PENDING: chưa sửa code hoặc có test chứng minh rule mới. Admin MVP là auth/users/stores/moderation/categories, chưa cho admin bypass OTP. Shared baseline sẽ review/tách commit rồi xin duyệt commit/push riêng, chưa phải baseline đã phát hành. Nội dung đầy đủ ở handoff; không hỏi lại các quyết định đã chốt.
@@ -674,3 +682,15 @@ Xem [HANDOFF-APPRAISER-FRONTEND.md](HANDOFF-APPRAISER-FRONTEND.md). Đã đọc 
 - Cập nhật tài liệu này **trong cùng Pull Request** mỗi khi một branch Backend được merge hoặc một Frontend service được thêm.
 - Khi một dòng đổi trạng thái, ghi lại commit hoặc PR của Backend làm căn cứ.
 - Giữ file này giống hệt nhau ở cả hai repo Frontend.
+
+### Báo cáo bài đăng, nhật ký Admin và hàng chờ · 2026-12-04
+
+Các endpoint dưới đây đã được triển khai trong working tree Backend. Danh sách trả `ApiResponse<PagedResponse<T>>` với `page` bắt đầu từ 1, `size`, `content`, `hasNext` và `totalElements`.
+
+- `POST /api/v1/product-reports/{productId}` yêu cầu đăng nhập. Body gồm `reason` (`MISLEADING`, `PROHIBITED`, `SPAM`, `OTHER`) và `detail` (tối đa 500 ký tự, bắt buộc với `OTHER`). Chỉ nhận bài đang công khai và chặn báo cáo bài của mình hoặc gian hàng mình tham gia quản lý. Mỗi người có tối đa một báo cáo `PENDING` cho cùng một bài.
+- `GET /api/v1/product-reports/me` trả báo cáo của tài khoản đang đăng nhập.
+- `GET /api/v1/admin/product-reports?status=PENDING` và `PATCH /api/v1/admin/product-reports/{id}` yêu cầu Admin có `PRODUCT_MODERATE`. Body khi xử lý gồm `status` (`DISMISSED` hoặc `REMOVED`) và `resolution` (1–500 ký tự). Việc gỡ dùng nghiệp vụ kiểm duyệt hiện có. Nếu bài đang giữ chỗ, thao tác báo lỗi và báo cáo vẫn `PENDING`.
+- `GET /api/v1/admin/audit?action=PRODUCT_REMOVE` yêu cầu Admin có `ADMIN_PORTAL_ACCESS`. `action` là bộ lọc tùy chọn. Kết quả có mã và tên người thực hiện, mã đối tượng, trạng thái trước/sau và thời điểm.
+- Dashboard lấy tổng báo cáo chờ xử lý từ cùng endpoint danh sách bằng `size=1`. Hồ sơ chuyên gia, khiếu nại và rút tiền dùng các API hiện có.
+
+Backend dùng `ddl-auto=validate`. Cần áp dụng migration `deploy/sql/20261204-product-reports-admin-audit.sql` trong repo Backend trước khi khởi động bản có tính năng này.

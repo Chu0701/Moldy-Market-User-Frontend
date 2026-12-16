@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -5,6 +6,7 @@ import { ProductPrice } from '@/components/common/ProductPrice'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
+import { useToast } from '@/components/feedback/toastContext'
 import { Button } from '@/components/ui/button'
 import { getCheckoutStage } from '@/features/checkout/checkoutPayment'
 import { isAmbiguousCheckoutError } from '@/features/checkout/checkoutPayment'
@@ -12,13 +14,26 @@ import { CancelCheckoutButton } from '@/features/checkout/components/CancelCheck
 import { useCancelCheckout } from '@/features/checkout/hooks/useCancelCheckout'
 import { CheckoutPaymentOrders } from '@/features/checkout/components/CheckoutPaymentOrders'
 import { CheckoutPaymentStatus } from '@/features/checkout/components/CheckoutPaymentStatus'
+import { CheckoutPaymentSuccess } from '@/features/checkout/components/CheckoutPaymentSuccess'
 import { useCheckout } from '@/features/checkout/hooks/useCheckout'
 
 export function CheckoutPaymentPage() {
   const { checkoutGroupId } = useParams()
   const { t } = useTranslation()
+  const { pushToast } = useToast()
   const query = useCheckout(checkoutGroupId)
   const cancel = useCancelCheckout(checkoutGroupId)
+  const stage = query.data ? getCheckoutStage(query.data) : null
+  const prevStageRef = useRef(null)
+
+  useEffect(() => {
+    const prev = prevStageRef.current
+    if ((prev === 'bankPending' || prev === 'syncing') && stage === 'paid') {
+      pushToast(t('checkoutPayment.paidToast'), 'success')
+    }
+    prevStageRef.current = stage
+  }, [stage, pushToast, t])
+
   if (query.isPending) return <p role="status">{t('checkoutPayment.loading')}</p>
   if (query.error?.status === 403) return <ForbiddenState />
   if (query.error?.status === 404)
@@ -39,7 +54,10 @@ export function CheckoutPaymentPage() {
     )
 
   const checkout = query.data
-  const stage = getCheckoutStage(checkout)
+  if (stage === 'paid' && checkout.paymentResponse?.method === 'ONLINE_BANKING') {
+    return <CheckoutPaymentSuccess checkout={checkout} />
+  }
+
   return (
     <section className="checkout-page" aria-labelledby="checkout-payment-title">
       <div className="order-heading">
@@ -96,16 +114,26 @@ export function CheckoutPaymentPage() {
         </div>
         <aside className="checkout-panel" aria-labelledby="checkout-payment-total">
           <h2 id="checkout-payment-total">{t('checkoutPayment.total')}</h2>
-          <ProductPrice value={checkout.totalAmount} className="text-2xl font-semibold" />
+          <ProductPrice
+            value={checkout.totalAmount}
+            maximumFractionDigits={0}
+            className="text-2xl font-semibold"
+          />
           {Number(checkout.discountAmount) > 0 && (
             <p className="flex flex-wrap justify-between gap-3 text-sm text-primary">
               <span>
-                {checkout.voucherCode
-                  ? t('checkout.voucher.discountLabel', { code: checkout.voucherCode })
-                  : t('checkoutPayment.discount')}
+                {checkout.platformVoucher?.code || checkout.storeVoucher?.code
+                  ? t('checkout.voucher.serverBreakdownLabel', {
+                      codes: [checkout.platformVoucher?.code, checkout.storeVoucher?.code]
+                        .filter(Boolean)
+                        .join(', '),
+                    })
+                  : checkout.voucherCode
+                    ? t('checkout.voucher.discountLabel', { code: checkout.voucherCode })
+                    : t('checkoutPayment.discount')}
               </span>
               <span>
-                -<ProductPrice value={checkout.discountAmount} />
+                -<ProductPrice value={checkout.discountAmount} maximumFractionDigits={0} />
               </span>
             </p>
           )}

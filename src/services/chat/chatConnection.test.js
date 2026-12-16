@@ -5,7 +5,10 @@ import { connectChat } from './chatConnection'
 
 vi.mock('@stomp/stompjs', () => ({ Client: vi.fn() }))
 vi.mock('sockjs-client/dist/sockjs', () => ({ default: vi.fn() }))
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.clearAllMocks()
+})
 
 function setup() {
   const subscriptions = new Map()
@@ -13,6 +16,7 @@ function setup() {
     connected: true,
     activate: vi.fn(),
     deactivate: vi.fn().mockResolvedValue(),
+    forceDisconnect: vi.fn(),
     publish: vi.fn(),
     subscribe: vi.fn((name, handler) => subscriptions.set(name, handler)),
   }
@@ -48,6 +52,22 @@ test('authenticates through CONNECT headers and subscribes again on every connec
     '/user/queue/chat-reads',
   ])
   expect(callbacks.onState).toHaveBeenLastCalledWith('connected')
+})
+
+test('reconnects when the token expires so the next CONNECT can reauthorize', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-06T00:00:00Z'))
+  const { socket, callbacks, connection } = setup()
+  const expiry = Math.floor(Date.now() / 1000) + 10
+  callbacks.authorize.mockResolvedValue(`header.${btoa(JSON.stringify({ exp: expiry }))}.signature`)
+
+  await socket.beforeConnect()
+  socket.onConnect()
+  await vi.advanceTimersByTimeAsync(9999)
+  expect(socket.forceDisconnect).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(socket.forceDisconnect).toHaveBeenCalledOnce()
+  connection.close()
 })
 
 test('sends only text to the application destination and refuses disconnected sends', () => {

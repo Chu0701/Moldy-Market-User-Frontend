@@ -29,7 +29,7 @@ export function CheckoutPaymentOrders({ orders = [] }) {
             <OrderItems items={order.items} />
             <div className="order-total">
               <span>{t('orders.total')}</span>
-              <ProductPrice value={order.totalAmount} />
+              <ProductPrice value={order.totalAmount} maximumFractionDigits={0} />
             </div>
           </article>
         ))

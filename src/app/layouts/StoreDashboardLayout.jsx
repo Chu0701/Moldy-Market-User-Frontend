@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import {
   BadgeDollarSign,
   ClipboardList,
@@ -17,7 +16,7 @@ import { NavLink, Outlet } from 'react-router'
 import { useSession } from '@/features/auth/hooks/useSession'
 import { getStoreContext } from '@/features/stores/getStoreContext'
 import { useMyStaffProfile } from '@/features/stores/hooks/useMyStaffProfile'
-import { myStoreQueryKey } from '@/features/stores/hooks/useMyStore'
+import { useMyStore } from '@/features/stores/hooks/useMyStore'
 import { cn } from '@/lib/utils'
 
 export function StoreDashboardLayout() {
@@ -29,17 +28,15 @@ export function StoreDashboardLayout() {
   const isOwnerRole = baseContext.kind === 'owner'
 
   const staffQuery = useMyStaffProfile(hasAccessToken && isStaff ? profile?.id : undefined)
-  // Passively observe cached owner store loaded by store pages without issuing duplicate HTTP calls.
-  const cachedStoreQuery = useQuery({
-    queryKey: profile?.id ? myStoreQueryKey(profile.id) : ['stores', 'mine'],
-    queryFn: () => null,
-    enabled: false,
+  // Actively fetch for OWNER, passively observe cache for non-staff routes/tests, never call for STAFF.
+  const ownerStoreQuery = useMyStore(hasAccessToken && !isStaff ? profile?.id : undefined, {
+    enabled: isOwnerRole,
   })
 
   const staffContext = isStaff
     ? getStoreContext(profile, staffQuery.isError ? undefined : staffQuery.data)
     : null
-  const ownedStore = !isStaff ? cachedStoreQuery.data : null
+  const ownedStore = !isStaff ? ownerStoreQuery.data : null
   const canManageStaff = Boolean(profile?.permissions?.includes('STORE_STAFF_MANAGE'))
 
   const navItems = []
@@ -60,7 +57,12 @@ export function StoreDashboardLayout() {
       navItems.push({ to: '/store/offers', label: 'offers.receivedTitle', icon: BadgeDollarSign })
     }
     if (staffContext.canManageProducts) {
-      navItems.push({ to: '/store/products', label: 'stores.productsTitle', icon: Package })
+      navItems.push({
+        to: '/store/products',
+        label: 'stores.productsTitle',
+        icon: Package,
+        end: true,
+      })
     }
     if (staffContext.canCreateProduct) {
       navItems.push({
@@ -69,7 +71,7 @@ export function StoreDashboardLayout() {
         icon: PlusCircle,
       })
     }
-  } else if (!isStaff && (isOwnerRole || ownedStore)) {
+  } else if (!isStaff && ((isOwnerRole && ownerStoreQuery.data !== null) || Boolean(ownedStore))) {
     const isBlocked = ownedStore?.status === 'BLOCKED'
     heading = ownedStore?.name || t('stores.myStoreTitle')
     navItems.push({
@@ -82,7 +84,12 @@ export function StoreDashboardLayout() {
       navItems.push({ to: '/store/orders', label: 'storeOrders.title', icon: ClipboardList })
       navItems.push({ to: '/store/offers', label: 'offers.receivedTitle', icon: BadgeDollarSign })
     }
-    navItems.push({ to: '/store/products', label: 'stores.productsTitle', icon: Package })
+    navItems.push({
+      to: '/store/products',
+      label: 'stores.productsTitle',
+      icon: Package,
+      end: true,
+    })
     if (!isBlocked) {
       navItems.push({
         to: '/store/products/new',
@@ -121,7 +128,7 @@ export function StoreDashboardLayout() {
               <Store className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="truncate text-xs font-medium text-muted-foreground">
                 {t('stores.dashboard.sectionTitle')}
               </p>
               <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
@@ -142,29 +149,35 @@ export function StoreDashboardLayout() {
             </div>
           </div>
 
-          <nav
-            aria-label={t('stores.dashboard.navLabel')}
-            className="flex min-w-0 gap-1 overflow-x-auto pb-0.5 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0"
-          >
-            {navItems.map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    'inline-flex min-h-9 min-w-0 shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-full',
-                    isActive
-                      ? 'bg-muted font-medium text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                  )
-                }
-              >
-                <Icon className="size-4 shrink-0 opacity-80" aria-hidden="true" />
-                <span className="truncate">{t(label)}</span>
-              </NavLink>
-            ))}
-          </nav>
+          <div className="relative min-w-0">
+            <nav
+              aria-label={t('stores.dashboard.navLabel')}
+              className="flex min-w-0 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] max-lg:pr-6 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden"
+            >
+              {navItems.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    cn(
+                      'inline-flex min-h-9 min-w-0 shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] whitespace-nowrap transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-full',
+                      isActive
+                        ? 'bg-muted font-medium text-foreground'
+                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                    )
+                  }
+                >
+                  <Icon className="size-4 shrink-0 opacity-80" aria-hidden="true" />
+                  <span className="truncate">{t(label)}</span>
+                </NavLink>
+              ))}
+            </nav>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-card to-transparent lg:hidden"
+            />
+          </div>
         </aside>
       )}
       <div className="min-w-0">

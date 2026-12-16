@@ -8,7 +8,7 @@ export const appraiserKeys = {
   assignments: (userId, page) => ['appraiser', userId, 'assignments', page],
   assignment: (userId, assignmentId) => ['appraiser', userId, 'assignment', assignmentId],
   reports: (userId, assignmentId) => ['appraiser', userId, 'reports', assignmentId],
-  reviews: (userId, appraiserId, page) => ['appraiser', userId, 'reviews', appraiserId, page],
+  reviews: (userId, page) => ['appraiser', userId, 'reviews', page],
   commissions: (userId) => ['commission', userId, 'appraiser'],
   commission: (userId, commissionId) => ['commission', userId, 'appraiser', commissionId],
 }

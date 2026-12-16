@@ -62,9 +62,16 @@ export function ProductSearchPanel({ storeId, categoryId }) {
   const [showMobileFilters, setShowMobileFilters] = useState(false)
   const [localWishlistOverrides, setLocalWishlistOverrides] = useState({})
   const formRef = useRef(null)
+  const retriedImageIdsRef = useRef(new Set())
 
   const { params, query, changePage } = useProductSearch({ storeId, categoryId, facets: true })
   const products = query.data?.items ?? []
+
+  function handleProductImageError(productId) {
+    if (!productId || retriedImageIdsRef.current.has(productId)) return
+    retriedImageIdsRef.current.add(productId)
+    void query.refetch()
+  }
 
   // Passively read cached categories to render friendly category chip names without extra requests.
   const cachedCategoriesQuery = useQuery({
@@ -283,7 +290,7 @@ export function ProductSearchPanel({ storeId, categoryId }) {
     )
   } else {
     content = (
-      <ProductGrid>
+      <ProductGrid className="gap-3.5 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
         {products.map((product) => {
           const isSaved =
             product.id in localWishlistOverrides
@@ -297,10 +304,11 @@ export function ProductSearchPanel({ storeId, categoryId }) {
               title={product.title}
               price={product.price}
               imageUrl={getProductMediaUrls(product)[0]}
-              onImageError={() => query.refetch()}
+              onImageError={() => handleProductImageError(product.id)}
               createdAt={product.createdAt}
               condition={product.condition}
               conditionLabel={t(conditionKeys[product.condition] ?? 'products.conditions.unknown')}
+              verifiedAppraiserId={product.verifiedAppraiserId}
               isWishlisted={isSaved}
               wishlistPending={
                 wishlistMutation.isPending && wishlistMutation.variables?.productId === product.id

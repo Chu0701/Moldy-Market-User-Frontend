@@ -55,7 +55,16 @@ test('reads a one-based store page, forwards abort and normalizes the existing P
   })
   const signal = new AbortController().signal
   await expect(
-    getStoreOrders({ storeId: 'store/id', page: 2, status: 'PENDING_CONFIRMED', signal }),
+    getStoreOrders({
+      storeId: 'store/id',
+      page: 2,
+      status: 'PENDING_CONFIRMED',
+      q: 'book',
+      from: '2026-11-01',
+      to: '2026-11-25',
+      oldestFirst: true,
+      signal,
+    }),
   ).resolves.toEqual({ items: content, page: 2, size: 20, hasNext: false, totalElements: 21 })
   expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/stores/store%2Fid/orders', {
     params: { page: 2, size: 20, status: 'PENDING_CONFIRMED' },

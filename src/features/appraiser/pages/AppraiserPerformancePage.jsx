@@ -17,8 +17,8 @@ import {
 import { useSession } from '@/features/auth/hooks/useSession'
 import { formatLocalDate, formatVnd } from '@/features/appraiser/utils/formatters'
 
-function ReviewList({ profile, userId, page, setPage, t, language }) {
-  const reviewsQuery = useAppraiserReviews(userId, profile?.id, page)
+function ReviewList({ userId, page, setPage, t, language }) {
+  const reviewsQuery = useAppraiserReviews(userId, page)
 
   if (reviewsQuery.isPending) {
     return (
@@ -286,7 +286,6 @@ export function AppraiserPerformancePage() {
               </div>
             </div>
             <ReviewList
-              profile={profileQuery.data}
               userId={userId}
               page={reviewPage}
               setPage={setReviewPage}

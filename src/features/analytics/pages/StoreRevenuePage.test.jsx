@@ -57,7 +57,9 @@ describe('StoreRevenuePage', () => {
     renderPage()
 
     expect(await screen.findByText('Retro Walkman')).toBeInTheDocument()
-    expect(screen.getByText('2026-11-22')).toBeInTheDocument()
+    const formattedDate = screen.getByText('22/11/2026')
+    expect(formattedDate).toBeInTheDocument()
+    expect(formattedDate).toHaveAttribute('datetime', '2026-11-22')
   })
 
   it('shows error state when overview fails', async () => {

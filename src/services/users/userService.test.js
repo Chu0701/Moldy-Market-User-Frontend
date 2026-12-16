@@ -50,7 +50,15 @@ test.each([
   }))
   apiClient.defaults.adapter = adapter
 
-  await expect(updateMyProfile({ fullName: 'New Name', phone })).resolves.toEqual(updatedProfile)
+  await expect(
+    updateMyProfile({
+      fullName: 'New Name',
+      phone,
+      avatarUrl: 'https://example.test/avatar.png',
+      avatarFileId: 'file-123',
+      address: '123 Main St',
+    }),
+  ).resolves.toEqual(updatedProfile)
 
   expect(adapter).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ url: '/api/v1/users/me', method: 'put' }),

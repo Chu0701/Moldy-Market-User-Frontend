@@ -47,29 +47,21 @@ test('missing store, blocked owner store and ordinary buyer are not allowed to q
   ).toBe(false)
 })
 
-test('reads one-based page and optional known status from URL', () => {
+test('reads documented page/status values and ignores unsupported legacy filters', () => {
   expect(readStoreOrderParams(new URLSearchParams())).toEqual({
     page: 1,
     status: '',
-    q: '',
-    from: '',
-    to: '',
-    oldestFirst: false,
-    sort: 'newest',
     valid: true,
   })
   expect(
     readStoreOrderParams(
-      new URLSearchParams('page=2&status=PENDING_CONFIRMED&q=iphone&from=2026-11-01&to=2026-11-25'),
+      new URLSearchParams(
+        'page=2&status=PENDING_CONFIRMED&q=iphone&from=2026-11-01&to=2026-11-25&sort=oldest',
+      ),
     ),
   ).toEqual({
     page: 2,
     status: 'PENDING_CONFIRMED',
-    q: 'iphone',
-    from: '2026-11-01',
-    to: '2026-11-25',
-    oldestFirst: true,
-    sort: 'oldest',
     valid: true,
   })
 })
@@ -90,9 +82,6 @@ test.each([
   'status=toString',
   'status=UNKNOWN',
   'status=CONFIRMED&status=CANCELLED',
-  'from=not-a-date',
-  'from=2026-11-25&to=2026-11-20',
-  'sort=bogus',
 ])('invalid filter prevents HTTP rather than silently submitting another query: %s', (query) => {
   expect(readStoreOrderParams(new URLSearchParams(query)).valid).toBe(false)
 })

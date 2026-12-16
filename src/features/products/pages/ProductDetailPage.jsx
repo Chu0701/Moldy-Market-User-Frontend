@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ArrowLeft, BadgeDollarSign } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -13,6 +13,7 @@ import { ProductDeleteButton } from '@/features/products/components/ProductDelet
 import { ProductGallery } from '@/features/products/components/ProductGallery'
 import { ProductInfo } from '@/features/products/components/ProductInfo'
 import { ProductPurchaseBox } from '@/features/products/components/ProductPurchaseBox'
+import { ProductReportForm } from '@/features/products/components/ProductReportForm'
 import { ProductVisibilityButton } from '@/features/products/components/ProductVisibilityButton'
 import { RecentlyViewedSection } from '@/features/products/components/RecentlyViewedSection'
 import { SimilarProductsSection } from '@/features/products/components/SimilarProductsSection'
@@ -27,6 +28,7 @@ export function ProductDetailPage() {
   const { profileQuery } = useSession()
   const { canManage } = useProductManagementAccess(query.data, profileQuery.data)
   const loadedProduct = query.data
+  const retriedMediaIdsRef = useRef(new Set())
 
   useEffect(() => {
     if (
@@ -117,7 +119,11 @@ export function ProductDetailPage() {
         </Button>
       )}
       <ProductVisibilityButton key={product.id} productId={product.id} status={product.status} />
-      <ProductDeleteButton key={`delete-${product.id}`} productId={product.id} />
+      <ProductDeleteButton
+        key={`delete-${product.id}`}
+        productId={product.id}
+        productName={product.title}
+      />
     </div>
   ) : null
 
@@ -141,7 +147,12 @@ export function ProductDetailPage() {
             key={product.id}
             images={getProductMediaUrls(product)}
             title={product.title}
-            onMediaError={() => query.refetch()}
+            onMediaError={() => {
+              if (!retriedMediaIdsRef.current.has(product.id)) {
+                retriedMediaIdsRef.current.add(product.id)
+                void query.refetch()
+              }
+            }}
           />
 
           <ProductInfo
@@ -149,11 +160,23 @@ export function ProductDetailPage() {
             price={product.price}
             condition={product.condition}
             status={product.status}
+            verifiedAppraiserId={product.verifiedAppraiserId}
             description={product.description}
             attributes={product.attributes}
             storeId={product.storeId}
             hideInlinePrice
-            actions={<ProductPurchaseBox product={product} canManage={canManage} />}
+            actions={
+              <div className="space-y-2.5">
+                <ProductPurchaseBox product={product} canManage={canManage} />
+                {!canManage && product.status === 'ACTIVE' && (
+                  <ProductReportForm
+                    key={product.id}
+                    productId={product.id}
+                    userId={profileQuery.data?.id}
+                  />
+                )}
+              </div>
+            }
             manageActions={manageActions}
             priceHistory={
               <ProductPriceHistoryPanel

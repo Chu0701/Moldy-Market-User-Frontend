@@ -5,6 +5,34 @@ import { isVideoUrl, uploadMediaFile } from './fileUploadService'
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+test.each([
+  [true, 'http://127.0.0.1:8333', true],
+  [false, 'http://127.0.0.1:8333', false],
+  [true, 'http://127.0.0.1:9000', false],
+  [true, 'http://test-storage.example', false],
+])('allows the local S3 endpoint only in dev (%s, %s)', async (dev, origin, allowed) => {
+  vi.stubEnv('DEV', dev)
+  const file = new File(['photo'], 'photo.png', { type: 'image/png' })
+  const uploadUrl = `${origin}/moldy-market-local/photo.png?signature=test`
+  const post = vi
+    .spyOn(apiClient, 'post')
+    .mockResolvedValueOnce({ data: { fileId: 'local-photo', uploadUrl } })
+    .mockResolvedValueOnce({ data: { status: 'AVAILABLE' } })
+  vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: { downloadUrl: uploadUrl } })
+  const put = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({ ok: true })
+
+  const upload = uploadMediaFile({ file, purpose: 'PRODUCT_IMAGE' })
+  if (allowed) {
+    await expect(upload).resolves.toEqual({ fileId: 'local-photo', url: uploadUrl })
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(put).toHaveBeenCalledWith(uploadUrl, expect.objectContaining({ method: 'PUT' }))
+  } else {
+    await expect(upload).rejects.toMatchObject({ code: 'FILE_PRESIGN_FAILED' })
+    expect(put).not.toHaveBeenCalled()
+  }
 })
 
 test('detects supported video URLs including signed S3 query strings', () => {

@@ -44,7 +44,7 @@ export function ChatPage() {
           </div>
           <ChatListSkeleton label={t('chat.loadingConversations')} />
         </aside>
-        <section className="chat-thread hidden items-center justify-center p-8 lg:flex">
+        <section className="chat-thread hidden items-center justify-center p-8 md:flex">
           <EmptyState
             icon={MessageSquare}
             title={t('chat.chooseTitle')}
@@ -87,7 +87,7 @@ export function ChatPage() {
     content = (
       <div className="chat-layout">
         <aside
-          className={cn('chat-sidebar', conversationId && 'hidden lg:flex')}
+          className={cn('chat-sidebar', conversationId && 'max-md:hidden')}
           aria-labelledby="chat-list-title"
         >
           <div className="chat-sidebar-header">
@@ -141,7 +141,7 @@ export function ChatPage() {
             </div>
           </section>
         ) : (
-          <section className="chat-thread hidden items-center justify-center p-8 lg:flex">
+          <section className="chat-thread hidden items-center justify-center p-8 md:flex">
             <EmptyState
               icon={MessageSquare}
               title={t('chat.chooseTitle')}

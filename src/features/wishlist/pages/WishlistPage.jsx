@@ -104,15 +104,15 @@ export function WishlistPage() {
       )}
 
       {items.length === 0 ? (
-        <div className="space-y-4">
-          <EmptyState
-            title={t('wishlist.emptyTitle')}
-            description={t('wishlist.emptyDescription')}
-          />
-          <Button asChild variant="outline">
-            <Link to="/products">{t('wishlist.browseProducts')}</Link>
-          </Button>
-        </div>
+        <EmptyState
+          title={t('wishlist.emptyTitle')}
+          description={t('wishlist.emptyDescription')}
+          action={
+            <Button asChild variant="outline">
+              <Link to="/products">{t('wishlist.browseProducts')}</Link>
+            </Button>
+          }
+        />
       ) : (
         <>
           <ul className="grid gap-4 sm:grid-cols-2" aria-label={t('wishlist.listLabel')}>

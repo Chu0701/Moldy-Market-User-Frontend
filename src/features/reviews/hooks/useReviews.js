@@ -20,11 +20,11 @@ export function useOrderReview(orderId, enabled = true) {
   })
 }
 
-/** @param {string | null | undefined} storeId */
-export function useStoreReviews(storeId) {
+export function useStoreReviews(storeId, { page = 1, filter = 'all' } = {}) {
   return useQuery({
-    queryKey: storeReviewsQueryKey(storeId),
-    queryFn: ({ signal }) => getStoreReviews({ storeId, signal }),
+    queryKey: [...storeReviewsQueryKey(storeId), page, filter],
+    queryFn: ({ signal }) => getStoreReviews({ storeId, page, filter, signal }),
+    placeholderData: (previous, query) => (query?.queryKey[2] === storeId ? previous : undefined),
     enabled: Boolean(storeId),
     staleTime: 60_000,
     retry: false,

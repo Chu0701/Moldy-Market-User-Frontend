@@ -5,10 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { MediaUploadButton } from '@/components/common/MediaUploadButton'
+import { UserAvatar } from '@/components/common/UserAvatar'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { Button } from '@/components/ui/button'
 import { useUpdateProfile } from '@/features/profile/hooks/useUpdateProfile'
 import { editProfileSchema } from '@/features/profile/schemas/editProfileSchema'
+import { normalizeFileUrl } from '@/services/files/fileUrl'
 
 /**
  * @param {{
@@ -19,7 +21,7 @@ import { editProfileSchema } from '@/features/profile/schemas/editProfileSchema'
 export function ProfileEditForm({ profile, onSaved }) {
   const { t } = useTranslation()
   const { mutateAsync, error } = useUpdateProfile()
-  const [avatarPreview, setAvatarPreview] = useState(profile.avatarUrl ?? '')
+  const [avatarPreview, setAvatarPreview] = useState(() => normalizeFileUrl(profile.avatarUrl))
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [avatarUploadError, setAvatarUploadError] = useState('')
   const {
@@ -38,8 +40,6 @@ export function ProfileEditForm({ profile, onSaved }) {
     },
     mode: 'onTouched',
   })
-
-  const initial = profile.fullName?.trim().charAt(0).toUpperCase() || 'M'
 
   async function onSubmit(values) {
     if (!isDirty) return
@@ -92,25 +92,14 @@ export function ProfileEditForm({ profile, onSaved }) {
       <div className="profile-edit-field">
         <span className="profile-edit-field-label">{t('profile.edit.avatarLabel')}</span>
         <div className="flex flex-wrap items-center gap-4">
-          {avatarPreview ? (
-            <img
-              src={avatarPreview}
-              alt={profile.fullName}
-              className="size-16 rounded-full border border-border object-cover"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="inline-flex size-16 items-center justify-center rounded-full bg-primary font-heading text-xl font-semibold text-primary-foreground"
-            >
-              {initial}
-            </span>
-          )}
+          <UserAvatar src={avatarPreview} name={profile.fullName || profile.email} size="xl" />
 
           <MediaUploadButton
             purpose="USER_AVATAR"
             allowVideo={false}
-            resolveDownloadUrl={false}
+            // Resolve the stored file to a browser-viewable URL after upload,
+            // matching the product media flow.
+            resolveDownloadUrl
             showHint={false}
             disabled={isSubmitting || isUploadingAvatar}
             onUploadingChange={setIsUploadingAvatar}
@@ -118,7 +107,7 @@ export function ProfileEditForm({ profile, onSaved }) {
             onUploadResult={(result, file) => {
               setAvatarUploadError('')
               setValue('avatarFileId', result.fileId, { shouldDirty: true, shouldValidate: true })
-              setAvatarPreview(URL.createObjectURL(file))
+              setAvatarPreview(normalizeFileUrl(result.url) || URL.createObjectURL(file))
             }}
           />
         </div>
@@ -208,11 +197,12 @@ export function ProfileEditForm({ profile, onSaved }) {
       <div className="profile-edit-actions">
         <Button
           type="submit"
+          className="min-h-10 px-4"
           disabled={!isDirty || isSubmitting || isUploadingAvatar || Boolean(avatarUploadError)}
         >
           {t(isSubmitting ? 'profile.edit.saving' : 'profile.edit.save')}
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="min-h-10 px-4">
           <Link to="/profile">{t('profile.edit.back')}</Link>
         </Button>
       </div>

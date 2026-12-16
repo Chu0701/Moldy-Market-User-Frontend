@@ -52,10 +52,19 @@ export async function getRequestApplications({ requestId, page = 1, size = 20, s
 
 /** @param {{ requestId: string, payload: object }} options */
 export async function createAppraisalInvitation({ requestId, payload }) {
+  if (!Number.isFinite(payload?.proposedFee) || payload.proposedFee <= 0) {
+    throw new TypeError('proposedFee must be a positive number')
+  }
+  const invitation = {
+    appraiserId: payload.appraiserId,
+    proposedFee: payload.proposedFee,
+    message: payload.message,
+    deadline: payload.deadline,
+  }
   return unwrap(
     await apiClient.post(
       `/api/v1/appraisal-requests/${encodeURIComponent(requestId)}/invitations`,
-      payload,
+      invitation,
     ),
   )
 }
@@ -77,6 +86,12 @@ export async function selectAppraiserForRequest({ requestId, applicationId }) {
       { applicationId },
       { params: { requestId } },
     ),
+  )
+}
+
+export async function claimAppraisalRequest(requestId) {
+  return unwrap(
+    await apiClient.post(`/api/v1/appraisal-assignments/claim/${encodeURIComponent(requestId)}`),
   )
 }
 
@@ -134,6 +149,9 @@ export async function getAssignmentReview({ assignmentId, signal }) {
 
 /** @param {{ requestId: string, payload: object }} options */
 export async function applyToAppraisalRequest({ requestId, payload }) {
+  if (!Number.isFinite(payload?.proposedFee) || payload.proposedFee <= 0) {
+    throw new TypeError('proposedFee must be a positive number')
+  }
   const response = await apiClient.post(
     `/api/v1/appraisal-requests/${encodeURIComponent(requestId)}/applications`,
     payload,
@@ -186,9 +204,30 @@ export async function getAppraisalInvitation({ invitationId, signal }) {
 }
 
 /** @param {{ invitationId: string }} options */
-export async function acceptAppraisalInvitation({ invitationId }) {
+export async function proposeAppraisalInvitationFee({ invitationId, proposedFee }) {
+  if (!Number.isFinite(proposedFee) || proposedFee <= 0) {
+    throw new TypeError('proposedFee must be a positive number')
+  }
   const response = await apiClient.patch(
-    `/api/v1/appraisal-invitations/${encodeURIComponent(invitationId)}/accept`,
+    `/api/v1/appraisal-invitations/${encodeURIComponent(invitationId)}/propose-fee`,
+    { proposedFee },
+  )
+  return unwrap(response)
+}
+
+/** @param {{ invitationId: string }} options */
+export async function acceptAppraisalInvitationFee({ invitationId }) {
+  const response = await apiClient.patch(
+    `/api/v1/appraisal-invitations/${encodeURIComponent(invitationId)}/accept-fee`,
+  )
+  // The backend contract returns ApiResponse<Void>; Assignment is created server-side.
+  return unwrap(response)
+}
+
+/** @param {{ invitationId: string }} options */
+export async function rejectAppraisalInvitationFee({ invitationId }) {
+  const response = await apiClient.patch(
+    `/api/v1/appraisal-invitations/${encodeURIComponent(invitationId)}/reject-fee`,
   )
   return unwrap(response)
 }
@@ -262,10 +301,10 @@ export async function submitAppraisalReport({ assignmentId, payload }) {
   return unwrap(response)
 }
 
-/** @param {{ appraiserId: string, page?: number, size?: number, signal?: AbortSignal }} options */
-export async function getAppraiserReviews({ appraiserId, page = 1, size = 20, signal }) {
+/** @param {{ appraiserUserId: string, page?: number, size?: number, signal?: AbortSignal }} options */
+export async function getAppraiserReviews({ appraiserUserId, page = 1, size = 20, signal }) {
   const response = await apiClient.get(
-    `/api/v1/appraisal-reviews/appraisers/${encodeURIComponent(appraiserId)}`,
+    `/api/v1/appraisal-reviews/appraisers/${encodeURIComponent(appraiserUserId)}`,
     { params: { page, size }, signal },
   )
   return normalizeSpringPage(unwrap(response))

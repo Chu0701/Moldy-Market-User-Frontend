@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 
@@ -35,6 +35,13 @@ export function NewestProductsSection({ query: providedQuery } = {}) {
   const query = providedQuery ?? fallbackQuery
   const products = query.data?.items ?? []
   const [localWishlistOverrides, setLocalWishlistOverrides] = useState({})
+  const retriedImageIdsRef = useRef(new Set())
+
+  function handleProductImageError(productId) {
+    if (!productId || retriedImageIdsRef.current.has(productId)) return
+    retriedImageIdsRef.current.add(productId)
+    void query.refetch()
+  }
 
   // Passively read cached wishlist IDs (zero extra mount requests on HomePage).
   const cachedWishlistIds = useMemo(() => {
@@ -115,10 +122,11 @@ export function NewestProductsSection({ query: providedQuery } = {}) {
           title={product.title}
           price={product.price}
           imageUrl={primaryImage}
-          onImageError={() => query.refetch()}
+          onImageError={() => handleProductImageError(product.id)}
           createdAt={product.createdAt}
           condition={product.condition}
           conditionLabel={t(conditionKeys[product.condition] ?? 'products.conditions.unknown')}
+          verifiedAppraiserId={product.verifiedAppraiserId}
           isWishlisted={isSaved}
           wishlistPending={
             wishlistMutation.isPending && wishlistMutation.variables?.productId === product.id

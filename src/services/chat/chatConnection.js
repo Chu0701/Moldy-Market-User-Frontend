@@ -2,6 +2,15 @@ import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client/dist/sockjs'
 import { apiClient } from '@/services/api/client'
 
+function readTokenExpiry(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return Number(JSON.parse(atob(payload)).exp) * 1000
+  } catch {
+    return NaN
+  }
+}
+
 function readMessage(body) {
   const message = JSON.parse(body)
   if (
@@ -24,9 +33,14 @@ function readMessage(body) {
 export function connectChat({ authorize, onState, onMessage, onError, onRead }) {
   let disposed = false
   let failed = false
+  let expiresAt
+  let reconnectTimer
   const seen = new Set()
   const endpoint = `${(apiClient.defaults.baseURL || '').replace(/\/$/, '')}/chat`
-  const stop = () => void client.deactivate({ force: true }).catch(() => undefined)
+  const stop = () => {
+    clearTimeout(reconnectTimer)
+    void client.deactivate({ force: true }).catch(() => undefined)
+  }
   function fail() {
     if (disposed) return
     failed = true
@@ -47,6 +61,7 @@ export function connectChat({ authorize, onState, onMessage, onError, onRead }) 
         const token = await authorize()
         if (disposed) return
         if (!token) throw new Error('Missing access token')
+        expiresAt = readTokenExpiry(token)
         client.connectHeaders = { Authorization: `Bearer ${token}` }
       } catch {
         fail()
@@ -54,6 +69,14 @@ export function connectChat({ authorize, onState, onMessage, onError, onRead }) 
     },
     onConnect: () => {
       if (disposed) return
+      clearTimeout(reconnectTimer)
+      const remaining = expiresAt - Date.now()
+      if (Number.isFinite(remaining)) {
+        reconnectTimer = setTimeout(
+          () => client.forceDisconnect(),
+          Math.max(0, Math.min(remaining, 2_147_483_647)),
+        )
+      }
       client.subscribe('/user/queue/messages', (frame) => {
         if (disposed || failed) return
         try {
@@ -99,6 +122,7 @@ export function connectChat({ authorize, onState, onMessage, onError, onRead }) 
     },
     onStompError: fail,
     onWebSocketClose: () => {
+      clearTimeout(reconnectTimer)
       if (!disposed) onState(failed ? 'failed' : 'disconnected')
     },
   })

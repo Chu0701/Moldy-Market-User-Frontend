@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import '@/i18n'
 import { RequireRole } from '@/app/router/RequireRole'
+import { useMyAppraiserStatus } from '@/features/appraiser/hooks/useAppraiserData'
 import { useSession } from '@/features/auth/hooks/useSession'
 
 vi.mock('@/features/auth/hooks/useSession', () => ({ useSession: vi.fn() }))
+vi.mock('@/features/appraiser/hooks/useAppraiserData', () => ({ useMyAppraiserStatus: vi.fn() }))
 
 function renderProtectedPage(role) {
   const router = createMemoryRouter(
@@ -25,6 +27,11 @@ function renderProtectedPage(role) {
 
 describe('RequireRole', () => {
   beforeEach(() => {
+    vi.mocked(useMyAppraiserStatus).mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: undefined,
+    })
     vi.mocked(useSession).mockReturnValue({
       profileQuery: { isPending: false, data: { roles: ['USER'] } },
     })

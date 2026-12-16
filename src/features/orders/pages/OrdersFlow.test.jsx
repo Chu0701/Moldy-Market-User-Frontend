@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { ConfirmProvider } from '@/components/confirmation/ConfirmProvider'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter } from 'react-router'
@@ -16,11 +17,14 @@ vi.mock('@/services/chat/chatConnection', () => ({
 import i18n from '@/i18n'
 import { clearAccessToken, setAccessToken } from '@/lib/tokenStorage'
 import { apiClient } from '@/services/api/client'
-import { getMyOrders } from '@/services/orders/orderService'
+import { confirmOrderReceived, getMyOrders } from '@/services/orders/orderService'
 import { cancelMyOrder } from '@/services/orders/cancelOrderService'
 import { getMe } from '@/services/users/userService'
 
-vi.mock('@/services/orders/orderService', () => ({ getMyOrders: vi.fn() }))
+vi.mock('@/services/orders/orderService', () => ({
+  confirmOrderReceived: vi.fn(),
+  getMyOrders: vi.fn(),
+}))
 vi.mock('@/services/orders/cancelOrderService', () => ({ cancelMyOrder: vi.fn() }))
 vi.mock('@/services/users/userService', () => ({ getMe: vi.fn() }))
 vi.mock('@/services/api/authRefreshInterceptor', () => ({
@@ -69,6 +73,7 @@ beforeEach(async () => {
     .mockReset()
     .mockResolvedValue({ id: 'current-buyer', roles: ['USER'] })
   vi.mocked(getMyOrders).mockReset().mockResolvedValue([order])
+  vi.mocked(confirmOrderReceived).mockReset()
   vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('Unexpected direct HTTP request'))
   await i18n.changeLanguage('vi')
 })
@@ -85,7 +90,9 @@ function renderRoute(path) {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </QueryClientProvider>,
   )
   return userEvent.setup()
@@ -215,3 +222,47 @@ test('shows milestone timeline and allows cancelling a cancellable COD order on 
   await waitFor(() => expect(cancelMyOrder).toHaveBeenCalledWith({ orderId: 'order-id' }))
   await waitFor(() => expect(screen.getAllByText('Đã hủy').length).toBeGreaterThanOrEqual(2))
 })
+
+test('hides receipt confirmation for a delivered COD order until payment is recorded', async () => {
+  vi.mocked(getMyOrders).mockResolvedValue([
+    { ...order, status: 'DELIVERED', paymentMethod: 'COD', paymentStatus: 'PENDING', paidAt: null },
+  ])
+  renderRoute('/orders/order-id')
+
+  await screen.findByRole('heading', { name: 'Chi tiết đơn ORD-00001' }, { timeout: 4000 })
+  expect(screen.queryByRole('button', { name: 'Đã nhận được hàng' })).not.toBeInTheDocument()
+  expect(confirmOrderReceived).not.toHaveBeenCalled()
+})
+
+test.each(['COD', 'ONLINE_BANKING'])(
+  'allows buyer receipt confirmation for a paid %s order',
+  async (paymentMethod) => {
+    const paidOrder = {
+      ...order,
+      status: 'DELIVERED',
+      paymentMethod,
+      paymentStatus: 'SUCCESSFUL',
+      paidAt: '2026-11-19T04:00:00Z',
+    }
+    vi.mocked(getMyOrders).mockResolvedValue([paidOrder])
+    vi.mocked(confirmOrderReceived).mockImplementation(async () => {
+      const completedOrder = { ...paidOrder, status: 'COMPLETED' }
+      vi.mocked(getMyOrders).mockResolvedValue([completedOrder])
+      return completedOrder
+    })
+    const user = renderRoute('/orders/order-id')
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Đã nhận được hàng' }, { timeout: 4000 }),
+    )
+    expect(screen.getByText(/bắt đầu thời hạn khiếu nại 7 ngày/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Xác nhận hoàn tất' }))
+
+    await waitFor(() =>
+      expect(confirmOrderReceived).toHaveBeenCalledExactlyOnceWith({ orderId: order.id }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Đã nhận được hàng' })).not.toBeInTheDocument(),
+    )
+  },
+)

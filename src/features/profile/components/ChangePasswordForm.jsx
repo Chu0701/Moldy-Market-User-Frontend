@@ -15,7 +15,7 @@ const fields = [
 ]
 
 export function ChangePasswordForm() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [visibleFields, setVisibleFields] = useState({})
   const {
     register,
@@ -76,7 +76,15 @@ export function ChangePasswordForm() {
               <button
                 type="button"
                 className="password-toggle-btn"
-                aria-label={isVisible ? 'Hide password' : 'Show password'}
+                aria-label={
+                  i18n.resolvedLanguage === 'en'
+                    ? isVisible
+                      ? 'Hide password'
+                      : 'Show password'
+                    : isVisible
+                      ? 'Ẩn mật khẩu'
+                      : 'Hiện mật khẩu'
+                }
                 onClick={() =>
                   setVisibleFields((prev) => ({
                     ...prev,
@@ -106,10 +114,17 @@ export function ChangePasswordForm() {
         </p>
       )}
 
-      {isSubmitSuccessful && !isSubmitting && <p role="status">{t('account.password.saved')}</p>}
+      {isSubmitSuccessful && !isSubmitting && (
+        <p
+          role="status"
+          className="rounded-lg border border-success/30 bg-success/10 px-3.5 py-2.5 text-sm font-medium text-success"
+        >
+          {t('account.password.saved')}
+        </p>
+      )}
 
       <div className="profile-edit-actions">
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" className="min-h-10 px-5" disabled={isSubmitting}>
           {t(isSubmitting ? 'account.password.saving' : 'account.password.submit')}
         </Button>
       </div>

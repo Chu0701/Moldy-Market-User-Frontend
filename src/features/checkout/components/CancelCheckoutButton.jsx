@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useConfirm } from '@/components/confirmation/confirmContext'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,21 +9,22 @@ import {
 /** @param {{ checkout: object, mutation: object, disabled?: boolean }} props */
 export function CancelCheckoutButton({ checkout, mutation, disabled = false }) {
   const { t } = useTranslation()
-  const locked = useRef(false)
+  const { confirm } = useConfirm()
   const orderId = getCancellableCheckoutOrder(checkout, mutation.userId)
   if (!orderId && !mutation.error) return null
 
-  async function confirmCancel() {
-    if (locked.current || disabled || mutation.isPending || !orderId) return
-    if (!window.confirm(t('checkoutCancel.confirm', { count: checkout.orders.length }))) return
-    locked.current = true
-    try {
-      await mutation.mutateAsync()
-    } catch {
-      //The mutation exposes a translated error and refetches the canonical state.
-    } finally {
-      locked.current = false
-    }
+  function confirmCancel() {
+    if (disabled || mutation.isPending || !orderId) return
+    void confirm({
+      title: t('confirmation.cancelCheckout.title'),
+      description: t('confirmation.cancelCheckout.description'),
+      targetLabel: t('confirmation.cancelCheckout.target', { count: checkout.orders.length }),
+      severity: 'warning',
+      confirmText: t('checkoutCancel.action'),
+      onConfirm: () => mutation.mutateAsync(),
+      getErrorMessage: (error) => t(getCancelCheckoutErrorKey(error)),
+      canRetry: (error) => getCancelCheckoutErrorKey(error) === 'checkoutCancel.error',
+    })
   }
 
   return (
@@ -41,6 +42,7 @@ export function CancelCheckoutButton({ checkout, mutation, disabled = false }) {
           </Button>
         </>
       )}
+
       {mutation.error && (
         <p role="alert" className="checkout-error">
           {t(getCancelCheckoutErrorKey(mutation.error))}

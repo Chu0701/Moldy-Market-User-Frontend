@@ -19,10 +19,15 @@ export async function getOrderReview({ orderId, signal }) {
   return unwrap(response)
 }
 
-/** @param {{ storeId: string, signal?: AbortSignal }} options */
-export async function getStoreReviews({ storeId, signal }) {
+/** @param {{ storeId: string, page?: number, filter?: 'all' | 'withComment' | number, signal?: AbortSignal }} options */
+export async function getStoreReviews({ storeId, page = 1, filter = 'all', signal }) {
   const response = await apiClient.get(`/api/v1/reviews/stores/${encodeURIComponent(storeId)}`, {
     signal,
+    params: {
+      page,
+      ...(typeof filter === 'number' ? { rating: filter } : {}),
+      ...(filter === 'withComment' ? { withComment: true } : {}),
+    },
   })
   return unwrap(response)
 }

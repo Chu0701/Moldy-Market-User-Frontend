@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { ImageWithFallback } from '@/components/common/ImageWithFallback'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { Button } from '@/components/ui/button'
 import { OfferCountdown } from '@/features/offers/components/OfferCountdown'
@@ -92,10 +93,11 @@ export function OfferRow({
           tabIndex={-1}
         >
           {offer.productImage ? (
-            <img
+            <ImageWithFallback
               src={offer.productImage}
               alt={offer.productTitle ?? ''}
-              className="size-full object-cover"
+              compact
+              className="size-full"
             />
           ) : (
             <Package aria-hidden="true" className="size-5 text-muted-foreground/60" />
@@ -132,8 +134,16 @@ export function OfferRow({
           </Link>
 
           <div className="offer-price-pair">
-            <ProductPrice value={offer.price} className="offer-price-current" />
-            <ProductPrice value={offer.originalPrice} className="offer-price-original" />
+            <ProductPrice
+              value={offer.price}
+              maximumFractionDigits={0}
+              className="offer-price-current"
+            />
+            <ProductPrice
+              value={offer.originalPrice}
+              maximumFractionDigits={0}
+              className="offer-price-original"
+            />
             {viewerRole === 'SELLER' && offer.buyerName && (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <User aria-hidden="true" className="size-3.5" />

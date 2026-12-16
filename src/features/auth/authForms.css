@@ -1,0 +1,67 @@
+@layer components {
+  .login-page {
+    @apply mx-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8;
+  }
+
+  .login-page > h1 {
+    @apply mb-6 text-2xl leading-snug font-semibold sm:text-3xl;
+  }
+
+  .login-form {
+    @apply grid gap-4;
+  }
+
+  .login-field {
+    @apply grid gap-1.5;
+  }
+
+  .login-field > label {
+    @apply text-[13px] font-medium text-foreground;
+  }
+
+  .login-field input {
+    @apply min-h-11 w-full rounded-lg border border-input bg-background px-3.5 text-base text-foreground shadow-2xs transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/35 focus-visible:border-foreground/75 sm:text-sm;
+  }
+
+  .login-field input:focus-visible {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent);
+  }
+
+  .login-field input[aria-invalid='true'] {
+    @apply border-destructive;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--destructive) 14%, transparent);
+  }
+
+  .login-field > p,
+  .login-form-error {
+    @apply text-xs font-medium text-destructive;
+  }
+
+  .login-form > button {
+    @apply min-h-11 w-full rounded-lg;
+  }
+
+  .login-register-link {
+    @apply inline-flex min-h-10 items-center rounded-md text-[13px] font-medium text-muted-foreground no-underline transition-colors outline-none hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  .login-register-link:first-child {
+    @apply font-semibold text-foreground;
+  }
+
+  .auth-card-footer {
+    @apply mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4;
+  }
+
+  .password-input-wrap {
+    @apply relative;
+  }
+
+  .password-input-wrap > input {
+    @apply pr-11;
+  }
+
+  .password-toggle-btn {
+    @apply absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring;
+  }
+}
