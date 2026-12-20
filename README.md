@@ -1,45 +1,49 @@
-# Moldy Market — User Frontend (`Moldy-Market-User-Frontend`)
+# Moldy Market — User Frontend
 
-Web application cho **Người mua**, **Chủ / Nhân viên gian hàng** và **Thẩm định viên (Appraiser)** của nền tảng thương mại điện tử đồ cũ C2C **Moldy Market**.
+> **Trạng thái:** Đã triển khai hoàn chỉnh · **Cập nhật:** `2026-12-08` (`main` `219d415`, đồng bộ Backend `d262df2`)
 
-## Tech Stack
+Giao diện người dùng chính thức cho sàn thương mại điện tử đồ cũ **Moldy Market**, phục vụ đồng thời **Người mua**, **Người bán cá nhân / Chủ gian hàng / Nhân viên gian hàng** và **Chuyên gia thẩm định (Appraiser)**. Giao diện Quản trị viên (`ADMIN`) nằm ở repository riêng (`Moldy-Market-Admin-Frontend`).
 
-- **Runtime & Build:** Node 22 (`.nvmrc`), Vite 8, React 19, JavaScript (ESM + JSDoc, no TypeScript)
-- **Routing & State:** React Router v7 (`createBrowserRouter` + lazy routes), TanStack Query v5, Zustand v5 (UI state only)
-- **Forms & Validation:** `react-hook-form` + Zod v4 + `@hookform/resolvers`
-- **Styling & UI:** Tailwind CSS v4 (`@layer components` semantic classes & design tokens in `src/index.css`), shadcn/ui (`radix-nova`), `lucide-react`
-- **i18n:** `i18next` (`vi` default, `en` mirrored, namespace `common`)
-- **Realtime Chat:** `@stomp/stompjs` + `sockjs-client` (STOMP over SockJS `/chat`)
-- **Testing & Quality:** Vitest + React Testing Library, ESLint 10, Prettier
+## Ngăn xếp công nghệ
 
-## Scripts
+- **Build & Runtime:** Vite `8.3.5`, React `19.3.1` (JavaScript + JSDoc, không TypeScript), Node `>=22.12.0`
+- **Styling & UI:** Tailwind CSS v4 (`@tailwindcss/vite`), `shadcn/ui` (`radix-ui`), `lucide-react`, `@fontsource/be-vietnam-pro`, `@fontsource-variable/playfair-display`
+- **Data & State:** TanStack Query v5 (`@tanstack/react-query`), React Router v7 (`react-router`), Axios (`withCredentials: true`, `X-Moldy-Auth: 1`), `@stomp/stompjs` + `sockjs-client`
+- **Form, Validation & i18n:** React Hook Form v7 + Zod v4 (`@hookform/resolvers`), `i18next` + `react-i18next` (`vi` mặc định & `en`)
+- **Chất lượng & Test:** Vitest `5.1.0` + React Testing Library (`97` file test / `619` tests), ESLint 10 (flat config), Prettier `3.9.10`
 
-```bash
-npm install
-npm run dev           # Vite dev server (default http://localhost:5173, proxies /api & /chat -> http://localhost:8080)
-npm run format        # Prettier write
-npm run format:check  # Prettier verify
-npm run lint          # ESLint
-npm run test          # Vitest (all unit & integration tests)
-npm run build         # Production Vite build
+## Cấu trúc chính
+
+```text
+src/
+├── app/         # AppProviders (QueryClient, Toast, Confirm), 4 Layouts, Router + Guards
+├── components/  # UI primitives (shadcn/ui), common, confirmation, feedback, navigation
+├── features/    # 21 feature modules (analytics, appraiser, auth, cart, chat, checkout, ...)
+├── hooks/       # Shared hooks (useDetailsDismiss, useRevealOnScroll)
+├── i18n/        # vi / en translations (common.json)
+├── lib/         # tokenStorage (in-memory + BroadcastChannel + Web Locks), recentSearches, utils
+└── services/    # Axios client, ApiError, unwrap, pagination adapters & 22 domain service files
 ```
 
-## Implemented Feature Modules (`src/features/`)
+## Cài đặt và chạy
 
-`analytics`, `appraiser`, `auth`, `cart`, `chat`, `checkout`, `disputes`, `marketplace`, `notifications`, `offers`, `orders`, `payments`, `pricing`, `products`, `profile`, `reviews`, `stores`, `system`, `vouchers`, `wallet`, `wishlist`.
+```powershell
+nvm use          # Node 22 (.nvmrc)
+npm install
+Copy-Item .env.example .env.local
+npm run dev      # http://localhost:5173 (proxy /api và SockJS /chat -> http://localhost:8080)
+```
 
-## Documentation & Agent Onboarding
+## Lệnh kiểm tra
 
-- Agent rules & reading map: [`user/AGENTS.md`](./user/AGENTS.md) and `user/.agents/skills/`
-- Cross-repo shared baseline: [`Moldy-Market-User-Frontend/docs/SHARED-BASELINE.md`](./Moldy-Market-User-Frontend/docs/SHARED-BASELINE.md)
-- Routes & pages catalog: [`Moldy-Market-User-Frontend/docs/04-ROUTING-AND-PAGES.md`](./Moldy-Market-User-Frontend/docs/04-ROUTING-AND-PAGES.md)
-- Backend contract matrix: [`Moldy-Market-User-Frontend/docs/14-BACKEND-INTEGRATION-MATRIX.md`](./Moldy-Market-User-Frontend/docs/14-BACKEND-INTEGRATION-MATRIX.md)
-- Master 3-repo Codex onboarding doc: `CODEX_HANDOFF.md` in Backend repository (`Moldy-Market`).
+| Lệnh                   | Mô tả                                                                                          |
+| :--------------------- | :--------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Chạy Vite dev server có proxy `/api` & `/chat/(info\|[0-9]{3}/)` tới `API_PROXY_TARGET`        |
+| `npm run test`         | Chạy toàn bộ bộ test Vitest (`vitest run`)                                                     |
+| `npm run lint`         | Kiểm tra ESLint (chặn `alert`/`confirm`/`prompt`, enforce hooks rules)                         |
+| `npm run format:check` | Kiểm tra format Prettier toàn bộ dự án                                                         |
+| `npm run build`        | Chạy `prebuild` (`lint`) rồi `vite build` (yêu cầu `VITE_API_BASE_URL` HTTPS & nhúng meta CSP) |
 
-## Xác nhận thao tác
+## Tài liệu chi tiết
 
-- **Hoàn tác** dùng cho thao tác nhẹ có cách phục hồi thực tế. Thực hiện ngay rồi gọi `undoable({ message, onUndo, duration: 6000 })` từ `useToast()`. Nếu API có thao tác ngược, dùng API đó và lấy lại trạng thái mới.
-- **Xác nhận tại chỗ** phù hợp khi tác động nhỏ và đối tượng đã rõ trên dòng đang thao tác. Cho phép hủy, hết hạn xác nhận và chặn gửi lặp.
-- **ConfirmDialog** dùng cho thao tác cần đọc hậu quả hoặc ảnh hưởng người khác. Gọi `await confirm(options)` từ `useConfirm()`, đặt tên đối tượng trong `targetLabel` và thực hiện mutation trong `onConfirm` để hiện lỗi ngay trong hộp. Khi hủy trả `false`, khi đồng ý trả `true` hoặc `{ reason }` nếu cần lý do.
-- Thao tác thu hồi quyền hoặc không thể phục hồi nên có xác nhận bổ sung. Dùng `requireReason` khi API nhận lý do, hoặc `requireTypedText` cho bước gõ lại. Xác thực lại bằng mật khẩu hoặc OTP cần luồng Backend dành riêng cho hành động đó.
-- Viết nội dung qua i18n. `npm run build` chạy ESLint trước khi build để chặn hộp thoại trình duyệt.
+Bộ tài liệu đầy đủ nằm trong [`Moldy-Market-User-Frontend/docs/`](./Moldy-Market-User-Frontend/docs/01-PROJECT-OVERVIEW.md) (mục `01` đến `15` và [`SHARED-BASELINE.md`](./Moldy-Market-User-Frontend/docs/SHARED-BASELINE.md)).

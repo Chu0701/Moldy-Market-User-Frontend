@@ -34,13 +34,19 @@ function mapDisputeError(error) {
 
 /**
  * Displays dispute status/actions or dispute creation form on OrderDetailPage.
- * @param {{ order: { id: string, status: string } }} props
+ * @param {{ order: { id: string, status: string, paidAt?: string | null } }} props
  */
 export function OrderDisputePanel({ order }) {
   const { t, i18n } = useTranslation()
   const [showForm, setShowForm] = useState(false)
+  const paidPreCompletion =
+    Boolean(order.paidAt) &&
+    (order.status === 'CONFIRMED' || order.status === 'SHIPPING' || order.status === 'DELIVERED')
   const relevantStatus =
-    order.status === 'COMPLETED' || order.status === 'DISPUTED' || order.status === 'REFUNDED'
+    order.status === 'COMPLETED' ||
+    order.status === 'DISPUTED' ||
+    order.status === 'REFUNDED' ||
+    paidPreCompletion
 
   const disputeQuery = useOrderDispute(order.id, relevantStatus)
   const createMutation = useCreateDispute()
@@ -54,7 +60,7 @@ export function OrderDisputePanel({ order }) {
   } = useForm({
     resolver: zodResolver(createDisputeSchema),
     defaultValues: {
-      reason: 'DAMAGED',
+      reason: paidPreCompletion ? 'ITEM_NOT_RECEIVED' : 'DAMAGED',
       description: '',
       imageUrlsText: '',
     },
@@ -64,7 +70,8 @@ export function OrderDisputePanel({ order }) {
 
   const dispute = disputeQuery.data
   const canOpenDispute =
-    order.status === 'COMPLETED' && (!dispute || dispute.status === 'CANCELLED')
+    (order.status === 'COMPLETED' || paidPreCompletion) &&
+    (!dispute || dispute.status === 'CANCELLED')
   const canCancelDispute =
     dispute && (dispute.status === 'OPEN' || dispute.status === 'PENDING_APPROVAL')
 
