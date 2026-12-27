@@ -4,15 +4,15 @@ This document records transitions implemented in source. It does not infer trans
 
 ## Checkout / Payment / Order
 
-| State domain | Transition | Trigger/API | Actor/guard | Notes |
-|---|---|---|---|---|
-| Checkout | `PENDING_PAYMENT` -> `PAID` | Valid online payment webhook after amount/reference/account validation | Payment core | Payment, checkout, voucher, order and outbox mutations must commit in one transaction |
-| Checkout | `PENDING_PAYMENT` -> `EXPIRED` | Checkout expiration scheduler/service | System | Invalid/late webhook must not set payment successful |
-| Checkout | `PENDING_PAYMENT` -> `CANCELLED` | Checkout cancellation service/API if implemented | Buyer/authorized flow | Confirm via controller/service before frontend assumptions |
-| Payment | `PENDING` -> `SUCCESSFUL` | Valid incoming payment | Webhook core | Successful payment cannot be downgraded |
-| Payment | `PENDING/PROCESSING` -> `FAILED` | Service-specific failure, not generic webhook success | System | Exact endpoints depend on service implementation |
-| Order | `PENDING_PAYMENT` -> `CONFIRMED` | Checkout online payment success | System | Every order in a paid checkout is confirmed atomically |
-| Order | `PENDING_PAYMENT`/`CONFIRMED` -> later lifecycle states | Order/seller action | Buyer/seller/store scope | Shipping/delivery/completion/dispute rules in `OrderService` |
+| State domain | Transition                                              | Trigger/API                                                            | Actor/guard              | Notes                                                                                 |
+| ------------ | ------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------- |
+| Checkout     | `PENDING_PAYMENT` -> `PAID`                             | Valid online payment webhook after amount/reference/account validation | Payment core             | Payment, checkout, voucher, order and outbox mutations must commit in one transaction |
+| Checkout     | `PENDING_PAYMENT` -> `EXPIRED`                          | Checkout expiration scheduler/service                                  | System                   | Invalid/late webhook must not set payment successful                                  |
+| Checkout     | `PENDING_PAYMENT` -> `CANCELLED`                        | Checkout cancellation service/API if implemented                       | Buyer/authorized flow    | Confirm via controller/service before frontend assumptions                            |
+| Payment      | `PENDING` -> `SUCCESSFUL`                               | Valid incoming payment                                                 | Webhook core             | Successful payment cannot be downgraded                                               |
+| Payment      | `PENDING/PROCESSING` -> `FAILED`                        | Service-specific failure, not generic webhook success                  | System                   | Exact endpoints depend on service implementation                                      |
+| Order        | `PENDING_PAYMENT` -> `CONFIRMED`                        | Checkout online payment success                                        | System                   | Every order in a paid checkout is confirmed atomically                                |
+| Order        | `PENDING_PAYMENT`/`CONFIRMED` -> later lifecycle states | Order/seller action                                                    | Buyer/seller/store scope | Shipping/delivery/completion/dispute rules in `OrderService`                          |
 
 ## Offer
 
@@ -23,13 +23,13 @@ This document records transitions implemented in source. It does not infer trans
 
 ## Appraisal
 
-| State domain | Transition | Implementing API/service |
-|---|---|---|
-| Invitation | `PENDING` -> `ACCEPTED/REJECTED/CANCELLED/EXPIRED` | Appraisal invitation accept/reject/cancel/expire endpoints |
-| Assignment | `ASSIGNED/IN_PROGRESS/COMPLETED/CANCELLED` | Claim/start/cancel/complete APIs |
-| Report | `DRAFT` -> `SUBMITTED` -> `ACCEPTED/REJECTED` | Appraiser submit report, seller accept/reject report |
-| Appraisal request | Source state machine in `AppraisalRequestStatus` and request service | Create/update/cancel endpoints |
-| Commission | `EARNED` -> `PAID/CANCELLED` | Commission payout/service flow; exact API should be checked in commission controller/service |
+| State domain      | Transition                                                           | Implementing API/service                                                                     |
+| ----------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Invitation        | `PENDING` -> `ACCEPTED/REJECTED/CANCELLED/EXPIRED`                   | Appraisal invitation accept/reject/cancel/expire endpoints                                   |
+| Assignment        | `ASSIGNED/IN_PROGRESS/COMPLETED/CANCELLED`                           | Claim/start/cancel/complete APIs                                                             |
+| Report            | `DRAFT` -> `SUBMITTED` -> `ACCEPTED/REJECTED`                        | Appraiser submit report, seller accept/reject report                                         |
+| Appraisal request | Source state machine in `AppraisalRequestStatus` and request service | Create/update/cancel endpoints                                                               |
+| Commission        | `EARNED` -> `PAID/CANCELLED`                                         | Commission payout/service flow; exact API should be checked in commission controller/service |
 
 ## Voucher
 

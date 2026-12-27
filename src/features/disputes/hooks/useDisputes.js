@@ -7,15 +7,16 @@ import {
   createDispute,
   getMyDisputeByOrder,
   getMyDisputes,
+  getSellerDisputes,
 } from '@/services/disputes/disputeService'
 
-export function useMyDisputes() {
+export function useMyDisputes(seller = false) {
   const { hasAccessToken, profileQuery } = useSession()
   const userId = hasAccessToken ? profileQuery.data?.id : undefined
 
   const query = useQuery({
-    queryKey: disputeKeys.list(userId),
-    queryFn: ({ signal }) => getMyDisputes({ signal }),
+    queryKey: [...disputeKeys.list(userId), seller ? 'seller' : 'buyer'],
+    queryFn: ({ signal }) => (seller ? getSellerDisputes({ signal }) : getMyDisputes({ signal })),
     enabled: Boolean(userId),
   })
 

@@ -262,7 +262,11 @@ export function CheckoutPage() {
                   : {}),
               })
               if (mounted.current && checkout)
-                navigate('/checkout/' + encodeURIComponent(checkout.id))
+                navigate('/checkout/' + encodeURIComponent(checkout.id), {
+                  state: {
+                    expectedVouchers: activeVouchers.map(({ issuer, code }) => ({ issuer, code })),
+                  },
+                })
             }}
           />
           {create.isError && (

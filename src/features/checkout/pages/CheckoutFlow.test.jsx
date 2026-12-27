@@ -183,6 +183,23 @@ test('submits COD once, opens its server checkout and keeps the cart intact', as
     screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),
   ).not.toBeInTheDocument()
 })
+test('shows both voucher discounts but withholds the QR if its amount differs from the server total', async () => {
+  const data = bank()
+  data.totalAmount = 220000
+  data.discountAmount = 20000
+  data.paymentResponse.amount = 220000
+  data.storeVoucher = { code: 'SHOP10', issuer: 'STORE', discountAmount: 10000 }
+  data.platformVoucher = { code: 'SITE10', issuer: 'PLATFORM', discountAmount: 10000 }
+  vi.mocked(getCheckout).mockResolvedValue(data)
+  open('/checkout/checkout-1')
+  expect(await screen.findByText(/Tạm dừng chuyển khoản/)).toBeInTheDocument()
+  expect(screen.getByText(/SHOP10/)).toBeInTheDocument()
+  expect(screen.getByText(/SITE10/)).toBeInTheDocument()
+  expect(
+    screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),
+  ).not.toBeInTheDocument()
+})
+
 test('uses server amount and exact QR on a bookmarked bank checkout without creating again', async () => {
   vi.mocked(getCheckout).mockResolvedValue(bank())
   open('/checkout/checkout-1')
@@ -225,8 +242,9 @@ test('only a new paid server response shows success and refreshes server-owned c
 test('the local clock reaching zero hides the QR without inventing an expired server state', async () => {
   vi.mocked(getCheckout).mockResolvedValue({ ...bank(), expiredAt: '2020-01-01T00:00:00Z' })
   open('/checkout/checkout-1')
-  await screen.findByRole('heading', { name: 'Chờ chuyển khoản' }, { timeout: 4000 })
-  expect(screen.getByText(/Đồng hồ đã qua hạn/)).toBeInTheDocument()
+  await screen.findByRole('heading', { name: 'Đang xác minh thanh toán' }, { timeout: 4000 })
+  expect(screen.getByText(/Vui lòng không chuyển khoản thêm/)).toBeInTheDocument()
+  await waitFor(() => expect(getCheckout).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole('heading', { name: 'Đã hết hạn thanh toán' })).not.toBeInTheDocument()
   expect(
     screen.queryByRole('img', { name: 'Mã QR chuyển khoản của checkout' }),

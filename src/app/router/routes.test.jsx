@@ -2354,12 +2354,12 @@ describe('user app routing', () => {
     })
 
     test.each([
-      { grantChat: true, permissions: ['CHAT_SEND'] },
-      { grantChat: false, permissions: [] },
-      { grantChat: false, permissions: ['PRODUCT_MANAGE_OWN'] },
+      { grantOrderProcessing: true, permissions: ['ORDER_PROCESS'] },
+      { grantOrderProcessing: false, permissions: [] },
+      { grantOrderProcessing: false, permissions: ['PRODUCT_MANAGE_OWN'] },
     ])(
       'saves the selected permissions and reloads the staff list ($permissions)',
-      async ({ grantChat, permissions }) => {
+      async ({ grantOrderProcessing, permissions }) => {
         const member = {
           id: 'staff-1',
           fullName: 'Nguyễn An',
@@ -2374,10 +2374,11 @@ describe('user app routing', () => {
         await user.click(await screen.findByRole('button', { name: 'Đổi quyền' }))
         expect(screen.getByRole('group', { name: 'Đổi quyền' })).toBeInTheDocument()
         const createListings = screen.getByRole('checkbox', { name: 'Đăng sản phẩm' })
-        const sendMessages = screen.getByRole('checkbox', { name: 'Gửi tin nhắn' })
+        expect(screen.queryByRole('checkbox', { name: 'Gửi tin nhắn' })).not.toBeInTheDocument()
+        const processOrders = screen.getByRole('checkbox', { name: 'Xử lý đơn hàng' })
         const save = screen.getByRole('button', { name: 'Lưu' })
         expect(createListings).toBeChecked()
-        expect(sendMessages).not.toBeChecked()
+        expect(processOrders).not.toBeChecked()
         expect(save).toBeDisabled()
 
         await user.click(createListings)
@@ -2387,7 +2388,8 @@ describe('user app routing', () => {
         expect(screen.getByRole('checkbox', { name: 'Đăng sản phẩm' })).toBeChecked()
 
         await user.click(screen.getByRole('checkbox', { name: 'Đăng sản phẩm' }))
-        if (grantChat) await user.click(screen.getByRole('checkbox', { name: 'Gửi tin nhắn' }))
+        if (grantOrderProcessing)
+          await user.click(screen.getByRole('checkbox', { name: 'Xử lý đơn hàng' }))
         if (permissions.includes('PRODUCT_MANAGE_OWN'))
           await user.click(screen.getByRole('checkbox', { name: 'Quản lý sản phẩm gian hàng' }))
         await user.click(screen.getByRole('button', { name: 'Lưu' }))

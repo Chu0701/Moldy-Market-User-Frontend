@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
-import { CHECKLIST_RATINGS, RATING_OPTION_GROUP_BY_ITEM } from '@/features/appraiser/utils/conditionChecklist'
+import {
+  CHECKLIST_RATINGS,
+  RATING_OPTION_GROUP_BY_ITEM,
+} from '@/features/appraiser/utils/conditionChecklist'
 import { cn } from '@/lib/utils'
 
 /**
@@ -40,10 +43,10 @@ export function ChecklistItemCompact({
 
   const itemLabel = t(`appraiser.checklist.items.${itemKey}`)
   const itemAriaLabel = `${itemLabel} · ${t('appraiser.checklist.ratingLabel')}`
-  
+
   // Determine which semantic option group to use for this item
   const optionGroup = RATING_OPTION_GROUP_BY_ITEM[itemKey] || 'cosmetic'
-  
+
   // Function to get the semantic label for a rating value
   const getRatingLabel = (ratingKey) => {
     return t(`appraiser.checklist.ratingOptions.${optionGroup}.${ratingKey}`)
@@ -79,7 +82,7 @@ export function ChecklistItemCompact({
           <span className="line-clamp-2">{itemLabel}</span>
         </label>
 
-      {/* Segmented Control for Ratings */}
+        {/* Segmented Control for Ratings */}
         <fieldset
           className="flex flex-wrap gap-1 rounded-md border border-border/50 bg-muted/30 p-0.5"
           aria-label={itemAriaLabel}

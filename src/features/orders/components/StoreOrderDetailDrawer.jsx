@@ -5,10 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { Button } from '@/components/ui/button'
 import { ConfirmStoreOrderButton } from '@/features/orders/components/ConfirmStoreOrderButton'
+import { ConfirmationDeadline } from '@/features/orders/components/ConfirmationDeadline'
 import { OrderDate } from '@/features/orders/components/OrderDate'
 import { OrderItems } from '@/features/orders/components/OrderItems'
 import { OrderStatusLabel } from '@/features/orders/components/OrderStatusLabel'
 import { StoreOrderPayment } from '@/features/orders/components/StoreOrderPayment'
+import { isStoreOrderConfirmable } from '@/features/orders/storeOrdersState'
 import { StoreOrderProgress } from '@/features/orders/components/StoreOrderProgress'
 
 /**
@@ -27,7 +29,7 @@ export function StoreOrderDetailDrawer({ order, mutation, canConfirm, disabled, 
   useEffect(() => {
     if (!order) return
     function onKeyDown(event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         onClose()
       }
     }
@@ -62,6 +64,7 @@ export function StoreOrderDetailDrawer({ order, mutation, canConfirm, disabled, 
             </div>
             <p className="text-xs text-muted-foreground">
               {t('orders.createdAt')} <OrderDate value={order.createdAt} />
+              <ConfirmationDeadline order={order} />
             </p>
           </div>
 
@@ -90,6 +93,21 @@ export function StoreOrderDetailDrawer({ order, mutation, canConfirm, disabled, 
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
           <StoreOrderPayment order={order} />
 
+          {order.cancelledBy === 'SELLER' && order.cancelReasonCode && (
+            <div className="rounded-md border p-3 text-sm">
+              <p className="break-words">
+                {t('storeOrders.cancel.sellerReason')}{' '}
+                {t('storeOrders.cancel.reasons.' + order.cancelReasonCode)}
+                {order.cancelReason && ' — ' + order.cancelReason}
+              </p>
+            </div>
+          )}
+          {order.refundedAmount > 0 && (
+            <p>
+              {t('disputes.refundAmount')}{' '}
+              <ProductPrice value={order.refundedAmount} maximumFractionDigits={0} />
+            </p>
+          )}
           <StoreOrderProgress order={order} canConfirm={canConfirm} />
 
           <section className="space-y-3" aria-label={t('storeOrders.itemsHeading')}>
@@ -134,6 +152,15 @@ export function StoreOrderDetailDrawer({ order, mutation, canConfirm, disabled, 
           </div>
 
           <div className="flex items-center gap-2">
+            {mutation.requestCancellation && isStoreOrderConfirmable(order) && (
+              <Button
+                variant="outline"
+                disabled={disabled}
+                onClick={() => mutation.requestCancellation(order.id)}
+              >
+                {t('storeOrders.cancel.action')}
+              </Button>
+            )}
             <ConfirmStoreOrderButton
               order={order}
               mutation={mutation}

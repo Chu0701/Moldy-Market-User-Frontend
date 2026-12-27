@@ -11,6 +11,7 @@ import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/features/auth/hooks/useSession'
 import { OrderDate } from '@/features/orders/components/OrderDate'
+import { getStoreContext } from '@/features/stores/getStoreContext'
 import {
   useCancelWithdrawal,
   useMyWallet,
@@ -18,6 +19,7 @@ import {
   useMyWithdrawals,
   useRequestWithdrawal,
 } from '@/features/wallet/hooks/useWallet'
+import { SettlementAccount } from '@/features/wallet/components/SettlementAccount'
 import { withdrawalSchema } from '@/features/wallet/schemas/withdrawalSchema'
 import { cn } from '@/lib/utils'
 
@@ -58,6 +60,8 @@ function createIdempotencyKey() {
 export function WalletPage() {
   const { t } = useTranslation()
   const { profileQuery } = useSession()
+  const isOwner = getStoreContext(profileQuery.data).kind === 'owner'
+  const balanceGrid = isOwner ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
   const walletQuery = useMyWallet()
   const withdrawalsQuery = useMyWithdrawals()
   const transactionsQuery = useMyWalletTransactions()
@@ -110,10 +114,11 @@ export function WalletPage() {
       <div role="status" className="mx-auto grid max-w-5xl gap-6">
         <span className="sr-only">{t('wallet.loading')}</span>
         <div className="skeleton-shimmer h-9 w-44 rounded-lg" aria-hidden="true" />
-        <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
+        <div className={cn('grid gap-4', balanceGrid)} aria-hidden="true">
           <div className="skeleton-shimmer h-28 rounded-xl" />
           <div className="skeleton-shimmer h-28 rounded-xl" />
           <div className="skeleton-shimmer h-28 rounded-xl" />
+          {isOwner && <div className="skeleton-shimmer h-28 rounded-xl" />}
         </div>
       </div>
     )
@@ -214,7 +219,13 @@ export function WalletPage() {
         </p>
       )}
 
-      <div className="kn-stats-band sm:grid-cols-3">
+      <div
+        className={cn(
+          'kn-stats-band [overflow-wrap:anywhere]',
+          balanceGrid,
+          isOwner && 'sm:max-lg:gap-px sm:max-lg:divide-x-0 sm:max-lg:bg-border',
+        )}
+      >
         <article className="kn-stat-cell bg-surface-subtle">
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-success" aria-hidden="true" />
@@ -227,7 +238,7 @@ export function WalletPage() {
           />
           <p className="text-xs leading-5 text-muted-foreground">{t('wallet.availableHint')}</p>
         </article>
-        <article className="kn-stat-cell">
+        <article className="kn-stat-cell bg-card">
           <p className="text-xs font-medium text-muted-foreground">
             {t('wallet.pendingWithdrawBalance')}
           </p>
@@ -240,7 +251,7 @@ export function WalletPage() {
             {t('wallet.pendingWithdrawHint')}
           </p>
         </article>
-        <article className="kn-stat-cell">
+        <article className="kn-stat-cell bg-card">
           <p className="text-xs font-medium text-muted-foreground">{t('wallet.heldBalance')}</p>
           <ProductPrice
             value={wallet.heldBalance ?? 0}
@@ -249,7 +260,26 @@ export function WalletPage() {
           />
           <p className="text-xs leading-5 text-muted-foreground">{t('wallet.heldHint')}</p>
         </article>
+        {isOwner && (
+          <article className="kn-stat-cell bg-card" aria-labelledby="pending-settlement-label">
+            <p id="pending-settlement-label" className="text-xs font-medium text-muted-foreground">
+              {t('wallet.pendingSettlementBalance')}
+            </p>
+            <ProductPrice
+              value={wallet.pendingSettlementBalance ?? 0}
+              maximumFractionDigits={0}
+              className="text-2xl font-semibold tracking-tight tabular-nums"
+            />
+            <p className="text-xs leading-5 text-muted-foreground">
+              {t('wallet.pendingSettlementHint')}
+            </p>
+          </article>
+        )}
       </div>
+
+      {isOwner && profileQuery.data?.id && wallet.userId === profileQuery.data.id && (
+        <SettlementAccount key={wallet.userId} userId={wallet.userId} />
+      )}
 
       {feedback && (
         <p
@@ -494,7 +524,9 @@ export function WalletPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {(item.requestedAt || item.createdAt || item.processedAt) && (
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          <OrderDate value={item.requestedAt || item.createdAt || item.processedAt} />
+                          <OrderDate
+                            value={item.requestedAt || item.createdAt || item.processedAt}
+                          />
                         </p>
                       )}
                       {item.status === 'REQUESTED' && (

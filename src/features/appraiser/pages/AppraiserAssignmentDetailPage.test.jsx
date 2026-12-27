@@ -130,7 +130,11 @@ describe('AppraiserAssignmentDetailPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'iPhone 16 Pro Max 256 GB' }),
     ).toBeInTheDocument()
-    expect(await screen.findByText(/15\.000\.000/)).toBeInTheDocument()
+    const product = await screen.findByRole('region', {
+      name: i18n.t('appraiser.assignmentDetail.steps.product'),
+    })
+    const label = await within(product).findByText('Giá tham chiếu hệ thống')
+    expect(label.nextElementSibling).toHaveTextContent(/15\.000\.000/)
     expect(document.body.textContent).not.toContain('{{date}}')
     expect(screen.getByText(i18n.t('appraiser.assignmentDetail.assignedAt'))).toBeInTheDocument()
 
@@ -141,64 +145,88 @@ describe('AppraiserAssignmentDetailPage', () => {
     ).toHaveAttribute('href', '/chat/conv-99')
 
     const summaryTextarea = screen.getByLabelText(i18n.t('appraiser.assignmentDetail.summaryLabel'))
-    expect(summaryTextarea).toHaveAttribute('id', 'report-description')
+    expect(summaryTextarea).toHaveAttribute('id', 'summary-text')
     expect(document.body.textContent).not.toContain('file ID đã xác nhận')
   })
 
-  test('formats VND input, enforces extreme outlier confirmation checkbox and ConfirmDialog, and submits structured report', async () => {
-    const user = userEvent.setup()
-    renderPage()
+  test(
+    'formats VND input, enforces extreme outlier confirmation checkbox and ConfirmDialog, and submits structured report',
+    { timeout: 20000 },
+    async () => {
+      const user = userEvent.setup()
+      renderPage()
 
-    const priceInput = await screen.findByLabelText(
-      i18n.t('appraiser.assignmentDetail.assessedValue'),
-      { exact: false },
-    )
-    await user.type(priceInput, '134444444')
-    expect(priceInput).toHaveValue('134.444.444')
+      const goToStep = async (step) =>
+        user.click(
+          await screen.findByRole('tab', {
+            name: new RegExp(i18n.t(`appraiser.assignmentDetail.steps.${step}`)),
+          }),
+        )
+      await goToStep('valuation')
+      const priceInput = await screen.findByLabelText(
+        i18n.t('appraiser.assignmentDetail.assessedValue'),
+        { exact: false },
+      )
+      await user.type(priceInput, '134444444')
+      expect(priceInput).toHaveValue('134.444.444')
 
-    expect(screen.getByText('+900%')).toBeInTheDocument()
-    const outlierAlert = screen.getByRole('alert')
-    expect(within(outlierAlert).getByText(/13\.444\.444/)).toBeInTheDocument()
+      expect(screen.getByText('+900%')).toBeInTheDocument()
+      const outlierAlert = screen.getByRole('alert')
+      expect(within(outlierAlert).getByText(/13\.444\.444/)).toBeInTheDocument()
 
-    const summaryTextarea = screen.getByLabelText(i18n.t('appraiser.assignmentDetail.summaryLabel'))
-    await user.type(
-      summaryTextarea,
-      'Đã kiểm tra ngoại hình, màn hình, pin 92% và đối chiếu thị trường.',
-    )
+      const summaryTextarea = screen.getByLabelText(
+        i18n.t('appraiser.assignmentDetail.summaryLabel'),
+      )
+      await goToStep('defect')
+      await user.type(
+        screen.getByLabelText(i18n.t('appraiser.checklist.detailLabels.defectNotes')),
+        'Xước cạnh trái',
+      )
+      await goToStep('conclusion')
+      await user.type(
+        summaryTextarea,
+        'Đã kiểm tra ngoại hình, màn hình, pin 92% và đối chiếu thị trường.',
+      )
 
-    const submitBtn = screen.getByRole('button', {
-      name: i18n.t('appraiser.assignmentDetail.submitReport'),
-    })
-    await user.click(submitBtn)
+      const submitBtn = screen.getByRole('button', {
+        name: i18n.t('appraiser.assignmentDetail.submitReport'),
+      })
+      await user.click(submitBtn)
 
-    expect(
-      await screen.findByText(i18n.t('appraiser.assignmentDetail.outlierConfirmRequired')),
-    ).toBeInTheDocument()
-    expect(submitAppraisalReport).not.toHaveBeenCalled()
+      expect(
+        await screen.findByText(i18n.t('appraiser.assignmentDetail.outlierConfirmRequired')),
+      ).toBeInTheDocument()
+      expect(submitAppraisalReport).not.toHaveBeenCalled()
 
-    const outlierCheckbox = screen.getByRole('checkbox', {
-      name: i18n.t('appraiser.assignmentDetail.outlierConfirmCheckbox'),
-    })
-    await user.click(outlierCheckbox)
-    await user.click(submitBtn)
+      const outlierCheckbox = screen.getByRole('checkbox', {
+        name: i18n.t('appraiser.assignmentDetail.outlierConfirmCheckbox'),
+      })
+      await user.click(outlierCheckbox)
+      await goToStep('conclusion')
+      await user.click(
+        screen.getByRole('button', { name: i18n.t('appraiser.assignmentDetail.submitReport') }),
+      )
 
-    const dialog = await screen.findByRole('alertdialog')
-    expect(within(dialog).getByText(/13\.444\.444/)).toBeInTheDocument()
-    expect(within(dialog).getAllByText(/134\.444\.444/).length).toBeGreaterThanOrEqual(1)
-    expect(submitAppraisalReport).not.toHaveBeenCalled()
+      const dialog = await screen.findByRole('alertdialog')
+      expect(within(dialog).getByText(/13\.444\.444/)).toBeInTheDocument()
+      expect(within(dialog).getAllByText(/134\.444\.444/).length).toBeGreaterThanOrEqual(1)
+      expect(submitAppraisalReport).not.toHaveBeenCalled()
 
-    const confirmBtn = within(dialog).getByRole('button', {
-      name: i18n.t('appraiser.assignmentDetail.submitReport'),
-    })
-    await user.click(confirmBtn)
+      const confirmBtn = within(dialog).getByRole('button', {
+        name: i18n.t('appraiser.assignmentDetail.submitReport'),
+      })
+      await user.click(confirmBtn)
 
-    await waitFor(() => {
-      expect(submitAppraisalReport).toHaveBeenCalledTimes(1)
-    })
+      await waitFor(() => {
+        expect(submitAppraisalReport).toHaveBeenCalledTimes(1)
+      })
 
-    const callArgs = JSON.stringify(vi.mocked(submitAppraisalReport).mock.calls[0])
-    expect(callArgs).toContain('"assessedValue":134444444')
-    expect(callArgs).toContain('"confirmOutlierPrice":true')
-    expect(callArgs).toContain('[STRUCTURED_APPRAISAL_V1]')
-  })
+      const callArgs = JSON.stringify(vi.mocked(submitAppraisalReport).mock.calls[0])
+      expect(callArgs).toContain('Xước cạnh trái')
+      expect(callArgs).toContain('Đã kiểm tra ngoại hình')
+      expect(callArgs).toContain('"assessedValue":134444444')
+      expect(callArgs).toContain('"confirmOutlierPrice":true')
+      expect(callArgs).toContain('[STRUCTURED_APPRAISAL_V1]')
+    },
+  )
 })

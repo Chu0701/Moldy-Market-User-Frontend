@@ -1,4 +1,9 @@
 {
+  "sellerConfirmation": {
+    "deadline": "Hạn xác nhận",
+    "hint": "Quá hạn, hệ thống tự hủy đơn và hoàn tiền đã thu vào ví người mua.",
+    "expired": "Đơn đã tự hủy do bên bán quá hạn xác nhận."
+  },
   "confirmation": {
     "deleteProduct": {
       "title": "Xóa tin này?",
@@ -13,6 +18,8 @@
     "confirmStoreOrder": {
       "title": "Nhận xử lý đơn COD?",
       "description": "Đơn sẽ chuyển sang đã xác nhận và có thể bắt đầu giao. Bước này chưa ghi nhận đã thu tiền.",
+      "onlineTitle": "Xác nhận đơn hàng đã thanh toán?",
+      "onlineDescription": "Người mua đã thanh toán thành công. Sau khi xác nhận, gian hàng có thể chuẩn bị hàng để giao. Bạn không cần thu thêm tiền từ người mua.",
       "action": "Nhận xử lý đơn"
     },
     "removeStaff": {
@@ -168,6 +175,7 @@
       "issuePlaceholder": "Mô tả lỗi hoặc vấn đề...",
       "notePlaceholder": "Ghi chú (tùy chọn)",
       "detailLabels": {
+        "defectNotes": "Mô tả lỗi phát hiện",
         "physicalCondition": "Mô tả ngoại quan",
         "scratchesDamage": "Trầy xước và dấu hiệu hư hỏng",
         "wearLevel": "Mức độ hao mòn",
@@ -1573,6 +1581,7 @@
     }
   },
   "checkoutPayment": {
+    "mismatch": "Chưa thể đối chiếu mã giảm giá hoặc số tiền. Tạm dừng chuyển khoản và tải lại đơn để kiểm tra.",
     "title": "Thanh toán đơn mua",
     "loading": "Đang tải checkout…",
     "refresh": "Cập nhật trạng thái",
@@ -1596,7 +1605,6 @@
     "qrUnavailable": "Chưa có QR và hạn thanh toán hợp lệ. Hãy cập nhật trạng thái trước khi chuyển khoản.",
     "countdown": "Thời gian chuyển khoản còn khoảng {{time}}",
     "noDeadline": "Chưa có hạn thanh toán hợp lệ.",
-    "clockExpired": "Đồng hồ đã qua hạn. Đang chờ hệ thống xác nhận trạng thái.",
     "bankHint": "Chuyển đúng một lần theo QR, rồi chờ xác nhận. Trang tự cập nhật trạng thái trong lúc chờ.",
     "paidBannerTitle": "Thanh toán thành công",
     "paidBannerHint": "Hệ thống đã nhận được khoản chuyển khoản và tự động xác nhận đơn hàng của bạn.",
@@ -1607,6 +1615,7 @@
     "bankTransferSuccessAmount": "Tổng tiền đã thanh toán:",
     "continueShopping": "Tiếp tục mua sắm",
     "stages": {
+      "verifying": "Đang xác minh thanh toán",
       "bankPending": "Chờ chuyển khoản",
       "codPending": "Đã tạo đơn COD",
       "paid": "Đã thanh toán",
@@ -1617,6 +1626,7 @@
       "unknown": "Chưa xác định trạng thái"
     },
     "descriptions": {
+      "verifying": "Thời gian quét mã QR đã kết thúc. Hệ thống đang kiểm tra giao dịch. Vui lòng không chuyển khoản thêm.",
       "bankPending": "Giỏ hàng vẫn giữ các sản phẩm đã chọn trong lúc chờ thanh toán.",
       "codPending": "Gian hàng sẽ xử lý đơn. Sản phẩm rời giỏ khi khoản thanh toán được ghi nhận cho từng đơn.",
       "paid": "Thanh toán đã được xác nhận. Theo dõi tiến trình giao hàng trong Đơn mua.",
@@ -1846,6 +1856,13 @@
     "cappedResults": "Từ 10.000 kết quả trở lên"
   },
   "orders": {
+    "personalSales": "Đơn bán cá nhân chờ xác nhận",
+    "salesLoading": "Đang tải đơn bán…",
+    "salesError": "Chưa tải được đơn bán",
+    "noSales": "Trang này không có đơn bán cá nhân chờ xác nhận.",
+    "onlinePaid": "Đã thanh toán trực tuyến",
+    "salesPrev": "Trang trước",
+    "salesNext": "Trang sau",
     "title": "Đơn mua của tôi",
     "listLabel": "Danh sách đơn mua",
     "detailHeading": "Chi tiết đơn mua",
@@ -2035,6 +2052,34 @@
     "error": "Chưa hủy được checkout. Hãy cập nhật trạng thái và thử lại."
   },
   "storeOrders": {
+    "cancel": {
+      "action": "Hủy đơn",
+      "cod": "Đơn COD chưa thu tiền. Người mua sẽ không nhận khoản hoàn tiền.",
+      "online": "Số tiền người mua đã thanh toán cho đơn này sẽ được hoàn vào ví Moldy Market.",
+      "zero": "Đơn này có giá trị 0 đồng. Không có khoản tiền cần hoàn.",
+      "reason": "Lý do hủy",
+      "choose": "Chọn lý do",
+      "required": "Giải thích (ít nhất 10 ký tự)",
+      "optional": "Giải thích (không bắt buộc)",
+      "visible": "Người mua có thể đọc nội dung này",
+      "back": "Quay lại",
+      "submit": "Xác nhận hủy đơn",
+      "pending": "Đang hủy…",
+      "failed": "Không thể hủy đơn. Hãy kiểm tra quyền và trạng thái đơn hàng.",
+      "uncertain": "Chưa xác định kết quả. Hãy cập nhật danh sách trước khi thử lại.",
+      "changed": "Đơn hàng không còn ở trạng thái có thể hủy.",
+      "unknownRefund": "Chưa xác nhận hoàn tiền. Vui lòng kiểm tra lịch sử ví.",
+      "refunded": "Đã hoàn tiền vào ví người mua.",
+      "sellerReason": "Lý do gian hàng hủy đơn:",
+      "reasons": {
+        "OUT_OF_STOCK": "Hết hàng",
+        "PRODUCT_DAMAGED": "Sản phẩm bị hư hỏng",
+        "INCORRECT_LISTING": "Thông tin sản phẩm không chính xác",
+        "UNABLE_TO_SHIP": "Không thể giao hàng",
+        "BUYER_REQUEST": "Người mua yêu cầu hủy",
+        "OTHER": "Lý do khác"
+      }
+    },
     "title": "Đơn hàng gian hàng",
     "loading": "Đang tải đơn gian hàng…",
     "refresh": "Cập nhật danh sách",
@@ -2230,6 +2275,11 @@
     "removedToast": "Đã bỏ khỏi danh sách yêu thích."
   },
   "disputes": {
+    "buying": "Đơn tôi mua",
+    "selling": "Đơn tôi bán",
+    "sellerDescription": "Theo dõi khiếu nại của người mua và quyết định của quản trị viên.",
+    "sellerEmpty": "Chưa có khiếu nại nào cho đơn bạn bán.",
+    "refundAmount": "Số tiền đã hoàn cho người mua",
     "title": "Khiếu nại",
     "description": "Theo dõi các yêu cầu khiếu nại đơn hàng của bạn.",
     "orderSectionTitle": "Khiếu nại đơn hàng",
@@ -2512,7 +2562,32 @@
     "pendingWithdrawBalance": "Đang chờ rút",
     "pendingWithdrawHint": "Đang chờ duyệt và chuyển khoản về ngân hàng.",
     "heldBalance": "Đang tạm giữ",
-    "heldHint": "Tiền ký quỹ từ đơn đang xử lý, sẽ chuyển sang khả dụng khi người mua xác nhận nhận hàng.",
+    "heldHint": "Tiền bán hàng được giữ đến khi hết hạn trả hàng và xử lý xong khiếu nại, nếu có.",
+    "settlementAccount": {
+      "noticeTitle": "Kiểm tra tài khoản nhận tiền",
+      "notice": "Đối chiếu tên ngân hàng, số tài khoản và tên người thụ hưởng với hồ sơ của bạn. Nếu thông tin không hợp lệ và tiền chưa được chuyển, quản trị viên có thể cộng khoản đó vào ví của bạn. Bạn có thể cập nhật tài khoản và tạo yêu cầu rút tiền.",
+      "responsibility": "Tôi xác nhận đã kiểm tra và chịu trách nhiệm về thông tin tài khoản nhận tiền.",
+      "title": "Tài khoản nhận tiền bán hàng",
+      "wallet": "Nhận tiền vào ví cá nhân",
+      "hint": "Có liên kết ngân hàng, tiền sẽ chờ quản trị viên chuyển và nộp chứng từ. Nếu chưa liên kết, tiền được cộng vào ví. Thay đổi chỉ áp dụng cho các khoản chưa lập lệnh chuyển. Hãy kiểm tra tên chủ tài khoản trùng với hồ sơ.",
+      "link": "Liên kết ngân hàng",
+      "change": "Đổi tài khoản nhận tiền",
+      "unlink": "Gỡ liên kết",
+      "bank": "Ngân hàng nhận tiền",
+      "account": "Số tài khoản nhận tiền (6–50 chữ số)",
+      "repeat": "Nhập lại số tài khoản",
+      "password": "Mật khẩu hiện tại",
+      "confirm": "Xác nhận thay đổi",
+      "cancel": "Quay lại",
+      "unlinkWarning": "Sau khi gỡ, các khoản giải ngân mới sẽ vào ví cá nhân của bạn.",
+      "saved": "Đã cập nhật cách nhận tiền.",
+      "failed": "Chưa xác nhận được thay đổi. Kiểm tra mật khẩu và tải lại để đối chiếu trước khi thử lại.",
+      "loadError": "Không thể tải tài khoản nhận tiền.",
+      "retry": "Thử lại",
+      "mismatch": "Hai số tài khoản không trùng nhau."
+    },
+    "pendingSettlementBalance": "Chờ giải ngân",
+    "pendingSettlementHint": "Tiền bán hàng đang chờ chuyển vào tài khoản ngân hàng của bạn.",
     "withdrawMax": "Rút tối đa",
     "accountHolderHint": "Tên chủ tài khoản nên trùng với họ tên đăng ký để tránh bị từ chối.",
     "zeroBalanceHint": "Số dư khả dụng hiện bằng 0, chưa thể gửi yêu cầu rút tiền.",

@@ -48,7 +48,7 @@ export function ProfileEditForm({ profile, onSaved }) {
       fullName: values.fullName,
       phone: values.phone,
       ...(values.avatarFileId !== undefined ? { avatarFileId: values.avatarFileId } : {}),
-      ...(dirtyFields.address || values.address ? { address: values.address ?? '' } : {}),
+      ...(dirtyFields.address ? { address: values.address ?? '' } : {}),
     }
 
     try {

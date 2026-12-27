@@ -12,6 +12,7 @@ import { OrderDisputePanel } from '@/features/disputes/components/OrderDisputePa
 import { BuyerOrderTimeline } from '@/features/orders/components/BuyerOrderTimeline'
 import { CancelOrderButton } from '@/features/orders/components/CancelOrderButton'
 import { ConfirmReceivedButton } from '@/features/orders/components/ConfirmReceivedButton'
+import { ConfirmationDeadline } from '@/features/orders/components/ConfirmationDeadline'
 import { OrderDate } from '@/features/orders/components/OrderDate'
 import { OrderItems } from '@/features/orders/components/OrderItems'
 import { OrderStatusLabel } from '@/features/orders/components/OrderStatusLabel'
@@ -19,6 +20,9 @@ import { useMyOrders } from '@/features/orders/hooks/useMyOrders'
 import { OrderReviewPanel } from '@/features/reviews/components/OrderReviewPanel'
 
 function getEscrowSummaryKey(order) {
+  if (order.status === 'CANCELLED' && order.refundedAmount > 0) return 'orders.escrow.refunded'
+  if (order.status === 'CANCELLED' && order.paidAt && order.refundedAmount == null)
+    return 'storeOrders.cancel.unknownRefund'
   if (order.status === 'REFUNDED') return 'orders.escrow.refunded'
   if (order.status === 'DISPUTED') return 'orders.escrow.disputed'
   if (order.status === 'CANCELLED' || order.status === 'EXPIRED') return 'orders.escrow.cancelled'
@@ -124,6 +128,7 @@ export function OrderDetailPage() {
           </div>
           <p className="text-xs text-muted-foreground tabular-nums sm:text-sm">
             {t('orders.createdAt')} <OrderDate value={order.createdAt} />
+            <ConfirmationDeadline order={order} />
           </p>
         </div>
 
@@ -154,6 +159,19 @@ export function OrderDetailPage() {
         <div className="grid gap-0.5">
           <p className="font-semibold text-foreground">{t('orders.escrow.title')}</p>
           <p className="text-xs leading-5 text-muted-foreground sm:text-sm">{t(escrowKey)}</p>
+          {order.refundedAmount > 0 && (
+            <p>
+              {t('disputes.refundAmount')}{' '}
+              <ProductPrice value={order.refundedAmount} maximumFractionDigits={0} />
+            </p>
+          )}
+          {order.cancelledBy === 'SELLER' && order.cancelReasonCode && (
+            <p className="break-words text-sm">
+              {t('storeOrders.cancel.sellerReason')}{' '}
+              {t('storeOrders.cancel.reasons.' + order.cancelReasonCode)}
+              {order.cancelReason && ' — ' + order.cancelReason}
+            </p>
+          )}
         </div>
       </div>
 

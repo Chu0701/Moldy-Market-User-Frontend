@@ -19,13 +19,7 @@ const ratingDescriptions = {
  * @param {string} [props.className] - Additional CSS classes
  * @param {(value: number) => void} [props.onChange] - Callback when rating changes
  */
-export function StarRating({
-  name,
-  defaultValue = 5,
-  required = false,
-  className,
-  onChange,
-}) {
+export function StarRating({ name, defaultValue = 5, required = false, className, onChange }) {
   const [hoveredRating, setHoveredRating] = useState(null)
   const [selectedRating, setSelectedRating] = useState(defaultValue)
 

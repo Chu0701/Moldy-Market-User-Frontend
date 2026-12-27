@@ -370,6 +370,13 @@ export const routes = [
                 }),
               },
               {
+                path: 'orders/selling',
+                lazy: async () => ({
+                  Component: (await import('@/features/orders/pages/PersonalSalesPage'))
+                    .PersonalSalesPage,
+                }),
+              },
+              {
                 path: 'orders/:orderId',
                 lazy: async () => ({
                   Component: (await import('@/features/orders/pages/OrderDetailPage'))

@@ -3,12 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getSafeQrUrl } from '@/features/checkout/checkoutPayment'
 import { CheckoutQr } from '@/features/checkout/components/CheckoutQr'
-import { usePaymentDeadline } from '@/features/checkout/hooks/usePaymentDeadline'
 
-/** @param {{ checkout: object, stage: string, allowQr?: boolean }} props */
-export function CheckoutPaymentStatus({ checkout, stage, allowQr = true }) {
+/** @param {{ checkout: object, stage: string, remaining: number | null, allowQr?: boolean }} props */
+export function CheckoutPaymentStatus({ checkout, stage, remaining, allowQr = true }) {
   const { t } = useTranslation()
-  const remaining = usePaymentDeadline(checkout.expiredAt, stage === 'bankPending')
   const qr = getSafeQrUrl(checkout.paymentResponse?.qrBankUrl)
   const clock =
     remaining == null
@@ -47,9 +45,7 @@ export function CheckoutPaymentStatus({ checkout, stage, allowQr = true }) {
           <p className="checkout-deadline">
             {remaining === null
               ? t('checkoutPayment.noDeadline')
-              : remaining === 0
-                ? t('checkoutPayment.clockExpired')
-                : t('checkoutPayment.countdown', { time: clock })}
+              : t('checkoutPayment.countdown', { time: clock })}
           </p>
           {remaining > 0 && qr && allowQr ? (
             <CheckoutQr key={qr} src={qr} />

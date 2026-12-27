@@ -45,7 +45,12 @@ test('saves the uploaded avatar fileId without sending its presigned URL', async
   render(
     <MemoryRouter>
       <ProfileEditForm
-        profile={{ fullName: 'Chu', phone: '', avatarUrl: 'https://cdn.test/old.png' }}
+        profile={{
+          fullName: 'Chu',
+          phone: '',
+          address: 'Old address',
+          avatarUrl: 'https://cdn.test/old.png',
+        }}
         onSaved={onSaved}
       />
     </MemoryRouter>,
@@ -59,5 +64,24 @@ test('saves the uploaded avatar fileId without sending its presigned URL', async
   const payload = mutateAsync.mock.calls[0][0]
   expect(payload).toHaveProperty('avatarFileId', 'avatar-1')
   expect(payload).not.toHaveProperty('avatarUrl')
+  expect(payload).not.toHaveProperty('address')
   expect(JSON.stringify(payload)).not.toContain('https://s3.test/signed')
+})
+
+test.each([
+  ['  12 Nguyễn Huệ  ', '12 Nguyễn Huệ'],
+  ['', ''],
+])('submits an edited address %j without resending the avatar', async (value, expected) => {
+  render(
+    <MemoryRouter>
+      <ProfileEditForm
+        profile={{ fullName: 'Chu', address: 'Old address', avatarUrl: 'https://cdn.test/old.png' }}
+        onSaved={vi.fn()}
+      />
+    </MemoryRouter>,
+  )
+  fireEvent.change(screen.getByLabelText('profile.edit.address'), { target: { value } })
+  fireEvent.submit(document.querySelector('form.profile-edit-form'))
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce())
+  expect(mutateAsync.mock.calls[0][0]).toEqual({ fullName: 'Chu', address: expected })
 })

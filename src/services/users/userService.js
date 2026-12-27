@@ -10,11 +10,14 @@ export async function getMe({ signal } = {}) {
   return unwrap(response)
 }
 
-/** @param {{ fullName: string, phone?: string }} profile */
-export async function updateMyProfile({ fullName, phone }) {
+/** @param {{ fullName: string, phone?: string, avatarFileId?: string, avatarUrl?: string, address?: string }} profile */
+export async function updateMyProfile({ fullName, phone, avatarFileId, avatarUrl, address }) {
   const response = await apiClient.put('/api/v1/users/me', {
     fullName,
     phone,
+    avatarFileId,
+    avatarUrl: avatarFileId != null ? undefined : avatarUrl,
+    address,
   })
 
   return unwrap(response)

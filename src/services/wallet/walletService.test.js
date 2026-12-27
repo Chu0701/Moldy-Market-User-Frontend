@@ -2,6 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import { apiClient } from '@/services/api/client'
 import {
+  getSettlementAccount,
+  updateSettlementAccount,
   cancelMyWithdrawal,
   getMyWallet,
   getMyWalletTransactions,
@@ -13,17 +15,44 @@ afterEach(() => vi.restoreAllMocks())
 
 const ok = (data) => ({ status: 200, data: { success: true, code: 'SUCCESS', data } })
 
+test('settlement account uses the authenticated owner endpoint without an alternate recipient', async () => {
+  const path = '/api/v1/users/me/settlement-account'
+  const get = vi.spyOn(apiClient, 'get').mockResolvedValue(ok({ linked: false }))
+  const put = vi.spyOn(apiClient, 'put').mockResolvedValue(ok({ linked: true }))
+  await getSettlementAccount()
+  expect(get).toHaveBeenCalledWith(path, { signal: undefined })
+  const input = {
+    linked: true,
+    detailsConfirmed: true,
+    bankName: 'Bank',
+    bankAccountNumber: '00123456',
+    currentPassword: 'example',
+  }
+  await updateSettlementAccount({ ...input, userId: 'staff' })
+  expect(put).toHaveBeenCalledWith(path, input)
+  await updateSettlementAccount({ ...input, linked: false })
+  expect(put).toHaveBeenLastCalledWith(path, { linked: false, currentPassword: 'example' })
+})
+
 test('loads wallet balance, transactions, and withdrawals', async () => {
   const signal = new AbortController().signal
   const get = vi
     .spyOn(apiClient, 'get')
     .mockResolvedValueOnce(
-      ok({ availableBalance: 100000, heldBalance: 0, pendingWithdrawBalance: 0 }),
+      ok({
+        availableBalance: 100000,
+        heldBalance: 0,
+        pendingSettlementBalance: 875000,
+        pendingWithdrawBalance: 0,
+      }),
     )
     .mockResolvedValueOnce(ok([{ id: 1, transactionType: 'REFUND', amount: 100000 }]))
     .mockResolvedValueOnce(ok([{ id: 2, amount: 50000, status: 'REQUESTED' }]))
 
-  await expect(getMyWallet({ signal })).resolves.toMatchObject({ availableBalance: 100000 })
+  await expect(getMyWallet({ signal })).resolves.toMatchObject({
+    availableBalance: 100000,
+    pendingSettlementBalance: 875000,
+  })
   await expect(getMyWalletTransactions({ signal })).resolves.toHaveLength(1)
   await expect(getMyWithdrawals({ signal })).resolves.toHaveLength(1)
 

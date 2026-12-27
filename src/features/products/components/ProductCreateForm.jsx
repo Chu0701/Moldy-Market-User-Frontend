@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import { MediaUploadButton } from '@/components/common/MediaUploadButton'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { Button } from '@/components/ui/button'
-import { AutoPricingPanel } from '@/features/pricing/components/AutoPricingPanel'
 import { CatalogVariantPicker } from '@/features/products/components/CatalogVariantPicker'
 import {
   createProductSchema,
@@ -242,14 +241,6 @@ export function ProductCreateForm({ storeId, categoryGroups, canRequestAppraisal
           {fieldError('condition')}
         </div>
       </div>
-
-      <AutoPricingPanel
-        categoryId={categoryId}
-        disabled={isSubmitting}
-        onApplyPrice={(suggested) =>
-          setValue('price', String(suggested), { shouldValidate: true, shouldDirty: true })
-        }
-      />
 
       <div className="product-create-field">
         <span className="product-create-field-label">

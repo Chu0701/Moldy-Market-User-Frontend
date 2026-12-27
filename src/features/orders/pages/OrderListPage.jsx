@@ -356,6 +356,9 @@ export function OrderListPage() {
         <h1 id="orders-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {t('orders.title')}
         </h1>
+        <Link to="/orders/selling" className="text-sm font-medium underline underline-offset-4">
+          {t('orders.personalSales')}
+        </Link>
         {orders.length > 0 && (
           <span className="text-sm text-muted-foreground tabular-nums">
             {t('table.rowsCount', { count: orders.length })}

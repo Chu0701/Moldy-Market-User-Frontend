@@ -7,7 +7,9 @@ export function getStoreOrderAccess(profile, ownerStore, staffProfile) {
   const canRead = Boolean(
     storeId && (kind === 'owner' ? ownerStore.status !== 'BLOCKED' : canReadOrders),
   )
-  return { kind, storeId, canRead, canConfirm: kind === 'owner' && canRead }
+  const canCancel =
+    canRead && (kind === 'owner' || staffProfile?.permissions?.includes('ORDER_CANCEL'))
+  return { kind, storeId, canRead, canConfirm: canRead, canCancel: Boolean(canCancel) }
 }
 
 export function readStoreOrderParams(params) {
@@ -41,4 +43,41 @@ export function getStoreOrderConfirmErrorKey(error) {
   if (error.code === 'INVALID_ORDER_STATE') return 'storeOrders.stateChanged'
   if ([403, 404].includes(error.status)) return 'storeOrders.confirmForbidden'
   return 'storeOrders.confirmError'
+}
+
+/**
+ * Determines whether an order is eligible for seller confirmation.
+ *
+ * COD: payment is collected after delivery.
+ * Online banking: payment must already be successful.
+ *
+ * @param {{
+ *   status?: string,
+ *   paymentMethod?: string | null,
+ *   paymentStatus?: string | null,
+ *   paidAt?: string | null
+ * } | null | undefined} order
+ * @returns {boolean}
+ */
+export function isStoreOrderConfirmable(order) {
+  if (!order || order.status !== 'PENDING_CONFIRMED') {
+    return false
+  }
+
+  if (order.confirmationDeadline && Date.parse(order.confirmationDeadline) <= Date.now())
+    return false
+
+  if (order.paymentMethod === 'COD') {
+    return order.paymentStatus === 'PENDING'
+  }
+
+  if (order.paymentMethod === 'ONLINE_BANKING') {
+    return (
+      order.paymentStatus === 'SUCCESSFUL' &&
+      typeof order.paidAt === 'string' &&
+      Number.isFinite(Date.parse(order.paidAt))
+    )
+  }
+
+  return false
 }

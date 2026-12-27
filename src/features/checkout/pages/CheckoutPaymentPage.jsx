@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { RefreshCw, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { useToast } from '@/components/feedback/toastContext'
 import { Button } from '@/components/ui/button'
-import { getCheckoutStage } from '@/features/checkout/checkoutPayment'
-import { isAmbiguousCheckoutError } from '@/features/checkout/checkoutPayment'
+import { usePaymentVerification } from '@/features/checkout/hooks/usePaymentDeadline'
+import { isAmbiguousCheckoutError, matchesBankCheckout } from '@/features/checkout/checkoutPayment'
 import { CancelCheckoutButton } from '@/features/checkout/components/CancelCheckoutButton'
 import { useCancelCheckout } from '@/features/checkout/hooks/useCancelCheckout'
 import { CheckoutPaymentOrders } from '@/features/checkout/components/CheckoutPaymentOrders'
@@ -18,17 +18,18 @@ import { CheckoutPaymentSuccess } from '@/features/checkout/components/CheckoutP
 import { useCheckout } from '@/features/checkout/hooks/useCheckout'
 
 export function CheckoutPaymentPage() {
+  const { state } = useLocation()
   const { checkoutGroupId } = useParams()
   const { t } = useTranslation()
   const { pushToast } = useToast()
   const query = useCheckout(checkoutGroupId)
   const cancel = useCancelCheckout(checkoutGroupId)
-  const stage = query.data ? getCheckoutStage(query.data) : null
+  const { stage, remaining } = usePaymentVerification(query)
   const prevStageRef = useRef(null)
 
   useEffect(() => {
     const prev = prevStageRef.current
-    if ((prev === 'bankPending' || prev === 'syncing') && stage === 'paid') {
+    if (['bankPending', 'syncing', 'verifying'].includes(prev) && stage === 'paid') {
       pushToast(t('checkoutPayment.paidToast'), 'success')
     }
     prevStageRef.current = stage
@@ -54,6 +55,8 @@ export function CheckoutPaymentPage() {
     )
 
   const checkout = query.data
+  const mismatch =
+    stage === 'bankPending' && !matchesBankCheckout(checkout, state?.expectedVouchers)
   if (stage === 'paid' && checkout.paymentResponse?.method === 'ONLINE_BANKING') {
     return <CheckoutPaymentSuccess checkout={checkout} />
   }
@@ -91,26 +94,35 @@ export function CheckoutPaymentPage() {
       )}
       <div className="checkout-grid">
         <div className="grid content-start gap-4">
+          {mismatch && (
+            <p role="alert" className="checkout-notice">
+              {t('checkoutPayment.mismatch')}
+            </p>
+          )}
           <CheckoutPaymentStatus
+            remaining={remaining}
             checkout={checkout}
             stage={stage}
             allowQr={
+              !mismatch &&
               !query.isError &&
               !cancel.isPending &&
               !cancel.isSuccess &&
               !isAmbiguousCheckoutError(cancel.error)
             }
           />
-          <CancelCheckoutButton
-            checkout={checkout}
-            mutation={cancel}
-            disabled={
-              query.isError ||
-              query.isFetching ||
-              cancel.isSuccess ||
-              isAmbiguousCheckoutError(cancel.error)
-            }
-          />
+          {stage !== 'verifying' && (
+            <CancelCheckoutButton
+              checkout={checkout}
+              mutation={cancel}
+              disabled={
+                query.isError ||
+                query.isFetching ||
+                cancel.isSuccess ||
+                isAmbiguousCheckoutError(cancel.error)
+              }
+            />
+          )}
         </div>
         <aside className="checkout-panel" aria-labelledby="checkout-payment-total">
           <h2 id="checkout-payment-total">{t('checkoutPayment.total')}</h2>
@@ -119,18 +131,27 @@ export function CheckoutPaymentPage() {
             maximumFractionDigits={0}
             className="text-2xl font-semibold"
           />
+          {[checkout.storeVoucher, checkout.platformVoucher].filter(Boolean).map((voucher) => (
+            <p key={voucher.issuer} className="flex justify-between gap-3 text-sm">
+              <span>
+                {t(
+                  voucher.issuer === 'STORE'
+                    ? 'checkout.voucher.store'
+                    : 'checkout.voucher.platform',
+                )}{' '}
+                · {voucher.code}
+              </span>
+              <span>
+                −<ProductPrice value={voucher.discountAmount} maximumFractionDigits={0} />
+              </span>
+            </p>
+          ))}
           {Number(checkout.discountAmount) > 0 && (
             <p className="flex flex-wrap justify-between gap-3 text-sm text-primary">
               <span>
-                {checkout.platformVoucher?.code || checkout.storeVoucher?.code
-                  ? t('checkout.voucher.serverBreakdownLabel', {
-                      codes: [checkout.platformVoucher?.code, checkout.storeVoucher?.code]
-                        .filter(Boolean)
-                        .join(', '),
-                    })
-                  : checkout.voucherCode
-                    ? t('checkout.voucher.discountLabel', { code: checkout.voucherCode })
-                    : t('checkoutPayment.discount')}
+                {checkout.voucherCode && !checkout.platformVoucher && !checkout.storeVoucher
+                  ? t('checkout.voucher.discountLabel', { code: checkout.voucherCode })
+                  : t('checkoutPayment.discount')}
               </span>
               <span>
                 -<ProductPrice value={checkout.discountAmount} maximumFractionDigits={0} />
@@ -143,7 +164,9 @@ export function CheckoutPaymentPage() {
               ? t('checkout.methods.' + checkout.paymentResponse.method)
               : t('checkoutPayment.unknownMethod')}
           </p>
-          <p className="text-sm text-muted-foreground">{t('checkoutPayment.serverAmount')}</p>
+          {!mismatch && (
+            <p className="text-sm text-muted-foreground">{t('checkoutPayment.serverAmount')}</p>
+          )}
           <p className="flex items-start gap-2 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
             <span>{t('products.detail.protectionDesc')}</span>

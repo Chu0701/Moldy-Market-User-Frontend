@@ -53,7 +53,7 @@ export function installAuthRefreshInterceptor(onSessionExpired) {
 
     if (
       config?.method === 'put' &&
-      config?.url === '/api/v1/users/me/password' &&
+      ['/api/v1/users/me/password', '/api/v1/users/me/settlement-account'].includes(config.url) &&
       error?.status === 401 &&
       error?.code === 'INVALID_CREDENTIALS'
     ) {

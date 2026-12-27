@@ -23,6 +23,7 @@ import { normalizeFileUrl } from '@/services/files/fileUrl'
  *     firstItemTitle?: string,
  *     firstItemImageUrl?: string,
  *     totalAmount?: number,
+ *     refundedAmount?: number | null,
  *     reason: string,
  *     status: string,
  *     decisionNote?: string,
@@ -31,7 +32,7 @@ import { normalizeFileUrl } from '@/services/files/fileUrl'
  *   onClose: () => void,
  * }} props
  */
-export function DisputeDetailModal({ summary, onClose }) {
+export function DisputeDetailModal({ summary, onClose, seller = false }) {
   const { t } = useTranslation()
   const detailQuery = useOrderDispute(summary.orderId, true)
   const cancelMutation = useCancelDispute()
@@ -50,7 +51,7 @@ export function DisputeDetailModal({ summary, onClose }) {
   const status = detail?.status ?? summary.status
   const createdAt = detail?.createdAt ?? summary.createdAt
   const decisionNote = detail?.decisionNote ?? summary.decisionNote
-  const canWithdraw = status === 'OPEN' || status === 'PENDING_APPROVAL'
+  const canWithdraw = !seller && (status === 'OPEN' || status === 'PENDING_APPROVAL')
   const displayOrderCode = summary.orderCode || summary.orderId
 
   const isResolved = status === 'APPROVED' || status === 'REJECTED' || status === 'CANCELLED'
@@ -164,17 +165,16 @@ export function DisputeDetailModal({ summary, onClose }) {
             )}
           </div>
 
-          {status === 'APPROVED' && summary.totalAmount != null && (
+          {status === 'APPROVED' && summary.refundedAmount > 0 && (
             <div className="flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">
               <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <p>
-                {t('disputes.outcomeApprovedPrefix')}{' '}
+                {t('disputes.refundAmount')}{' '}
                 <ProductPrice
-                  value={summary.totalAmount}
+                  value={summary.refundedAmount}
                   maximumFractionDigits={0}
                   className="font-semibold tabular-nums"
                 />{' '}
-                {t('disputes.outcomeApprovedSuffix')}
               </p>
             </div>
           )}
@@ -309,12 +309,14 @@ export function DisputeDetailModal({ summary, onClose }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-subtle/60 px-5 py-3.5 sm:px-6">
-          <Button asChild variant="outline" size="sm">
-            <Link to={`/orders/${encodeURIComponent(summary.orderId)}`} onClick={onClose}>
-              <ExternalLink aria-hidden="true" className="size-3.5" />
-              <span>{t('disputes.viewOrderDetail')}</span>
-            </Link>
-          </Button>
+          {!seller && (
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/orders/${encodeURIComponent(summary.orderId)}`} onClick={onClose}>
+                <ExternalLink aria-hidden="true" className="size-3.5" />
+                <span>{t('disputes.viewOrderDetail')}</span>
+              </Link>
+            </Button>
+          )}
 
           <div className="flex items-center gap-2">
             {canWithdraw && (

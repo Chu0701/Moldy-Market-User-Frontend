@@ -1,6 +1,28 @@
 import { apiClient } from '@/services/api/client'
 import { unwrap } from '@/services/api/unwrap'
 
+const settlementAccountPath = '/api/v1/users/me/settlement-account'
+
+export async function getSettlementAccount({ signal } = {}) {
+  return unwrap(await apiClient.get(settlementAccountPath, { signal }))
+}
+
+export async function updateSettlementAccount({
+  linked,
+  detailsConfirmed,
+  bankName,
+  bankAccountNumber,
+  currentPassword,
+}) {
+  return unwrap(
+    await apiClient.put(settlementAccountPath, {
+      linked,
+      currentPassword,
+      ...(linked ? { bankName, bankAccountNumber, detailsConfirmed } : {}),
+    }),
+  )
+}
+
 /**
  * Fetches the authenticated user's wallet balance.
  * @param {{ signal?: AbortSignal }} [options]

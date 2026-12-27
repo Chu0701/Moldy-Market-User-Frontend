@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { ForbiddenState } from '@/components/feedback/ForbiddenState'
 import { Button } from '@/components/ui/button'
+import { SellerCancellationDialog } from '@/features/orders/components/SellerCancellationDialog'
 import { StoreOrderCard } from '@/features/orders/components/StoreOrderCard'
 import { StoreOrderDetailDrawer } from '@/features/orders/components/StoreOrderDetailDrawer'
 import { useConfirmStoreOrder } from '@/features/orders/hooks/useConfirmStoreOrder'
@@ -44,8 +45,10 @@ export function StoreOrdersPage() {
   const state = useStoreOrders()
   const { userId, profileQuery, ownerQuery, staffQuery, access, params, query, queryKey } = state
   const accessQuery = access.kind === 'staff' ? staffQuery : ownerQuery
-  const confirmation = useConfirmStoreOrder({ userId, storeId: access.storeId, queryKey })
+  const actions = useConfirmStoreOrder({ userId, storeId: access.storeId, queryKey })
 
+  const [cancelId, setCancelId] = useState(null)
+  const confirmation = { ...actions, requestCancellation: access.canCancel ? setCancelId : null }
   const [selectedOrderId, setSelectedOrderId] = useState(null)
   const [referenceNow] = useState(() => Date.now())
 
@@ -171,7 +174,7 @@ export function StoreOrdersPage() {
         {/* Desktop table header — fixed columns + sole flexible Product column, zero horizontal scroll */}
         <div
           aria-hidden="true"
-          className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid lg:grid-cols-[116px_minmax(0,1fr)_104px_104px_134px_88px] lg:items-center lg:gap-x-3"
+          className="hidden border-b border-border bg-surface-subtle/80 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid lg:grid-cols-[116px_minmax(0,1fr)_104px_104px_134px_172px] lg:items-center lg:gap-x-3"
         >
           <span className="whitespace-nowrap">{t('storeOrders.columns.order')}</span>
           <span className="pr-3 whitespace-nowrap">{t('storeOrders.columns.product')}</span>
@@ -280,7 +283,7 @@ export function StoreOrdersPage() {
         })}
       </div>
 
-      {confirmation.error && (
+      {confirmation.error && !confirmation.variables?.cancellation && (
         <p role="alert" className="checkout-error">
           {t(getStoreOrderConfirmErrorKey(confirmation.error))}
         </p>
@@ -298,6 +301,14 @@ export function StoreOrdersPage() {
         />
       )}
 
+      {access.canCancel && cancelId && (
+        <SellerCancellationDialog
+          order={rawItems.find((item) => item.id === cancelId)}
+          mutation={actions}
+          disabled={busy}
+          onClose={() => setCancelId(null)}
+        />
+      )}
       <StoreOrderDetailDrawer
         order={selectedOrder}
         mutation={confirmation}

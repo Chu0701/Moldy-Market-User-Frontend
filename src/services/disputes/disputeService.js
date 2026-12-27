@@ -22,10 +22,15 @@ import { unwrap } from '@/services/api/unwrap'
  */
 
 /**
- * Fetches all disputes created by the authenticated buyer.
+ * Fetches disputes against orders sold by the authenticated user.
  * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<DisputeSummary[]>}
  */
+export async function getSellerDisputes({ signal } = {}) {
+  const response = await apiClient.get('/api/v1/disputes/seller/me', { signal })
+  return unwrap(response) ?? []
+}
+
 export async function getMyDisputes({ signal } = {}) {
   const response = await apiClient.get('/api/v1/disputes/me', { signal })
   return unwrap(response) ?? []
@@ -44,7 +49,7 @@ export async function getMyDisputeByOrder({ orderId, signal }) {
 }
 
 /**
- * Opens (or reopens if cancelled) a dispute for a completed order.
+ * Opens or reopens a dispute when the order API reports canOpenDispute.
  * @param {{ orderId: string, reason: DisputeReason, description: string, imageUrls?: string[] }} payload
  * @returns {Promise<DisputeDetail>}
  */

@@ -528,7 +528,10 @@ export function SellerAppraisalAssignmentPage() {
             </p>
           ) : (
             canReview && (
-              <form onSubmit={submitReview} className="space-y-6 rounded-xl border border-border bg-card p-5">
+              <form
+                onSubmit={submitReview}
+                className="space-y-6 rounded-xl border border-border bg-card p-5"
+              >
                 {/* Header */}
                 <div className="space-y-1">
                   <h2 className="text-lg font-semibold text-foreground">
@@ -589,7 +592,10 @@ export function SellerAppraisalAssignmentPage() {
 
                 {/* Comment Section */}
                 <div className="space-y-2">
-                  <label htmlFor="review-comment" className="block text-sm font-medium text-foreground">
+                  <label
+                    htmlFor="review-comment"
+                    className="block text-sm font-medium text-foreground"
+                  >
                     {t('sellerAppraisals.comment')}
                   </label>
                   <textarea
@@ -600,18 +606,12 @@ export function SellerAppraisalAssignmentPage() {
                     placeholder="Mô tả chi tiết về trải nghiệm thẩm định, độ chính xác, chuyên nghiệp, và dịch vụ của thẩm định viên..."
                     className="w-full rounded-lg border border-input bg-background p-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Tối đa 2000 ký tự
-                  </p>
+                  <p className="text-xs text-muted-foreground">Tối đa 2000 ký tự</p>
                 </div>
 
                 {/* Submit Button */}
                 <div className="flex justify-end gap-2 border-t border-border pt-4">
-                  <Button
-                    type="submit"
-                    disabled={createReview.isPending}
-                    className="min-h-10"
-                  >
+                  <Button type="submit" disabled={createReview.isPending} className="min-h-10">
                     {createReview.isPending
                       ? t('sellerAppraisals.submitting')
                       : t('sellerAppraisals.submitReview')}

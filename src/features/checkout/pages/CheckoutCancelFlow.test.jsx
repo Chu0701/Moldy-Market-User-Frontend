@@ -220,7 +220,11 @@ test.each([
 ])('does not offer checkout cancellation for COD, paid or processing payment', async (make) => {
   vi.mocked(getCheckout).mockResolvedValue(make())
   open('/checkout/checkout-1')
-  await screen.findByRole('heading', { name: 'Thanh toán đơn mua' }, { timeout: 4000 })
+  await screen.findByRole(
+    'heading',
+    { name: make === paid ? 'Chuyển khoản thành công' : 'Thanh toán đơn mua' },
+    { timeout: 4000 },
+  )
   expect(
     screen.queryByRole('button', { name: 'Hủy checkout', exact: true }),
   ).not.toBeInTheDocument()
@@ -242,7 +246,7 @@ test('payment winning the race refreshes paid state and never pretends cancellat
     'Trạng thái đã thay đổi',
   )
   await dismissCancel(user)
-  await screen.findByRole('heading', { name: 'Đã thanh toán' })
+  await screen.findByRole('heading', { name: 'Chuyển khoản thành công' })
   expect(cancelMyOrder).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole('heading', { name: 'Checkout đã hủy' })).not.toBeInTheDocument()
 })
@@ -318,19 +322,18 @@ test('successful POST followed by failed GET keeps QR hidden until the canonical
   expect(cancelMyOrder).toHaveBeenCalledTimes(1)
 })
 
-test('checks the current cached snapshot again after the confirmation dialog', async () => {
+test('payment closes the open cancellation prompt without submitting a cancellation', async () => {
   vi.mocked(getCheckout).mockResolvedValue(bank())
   const user = open('/checkout/checkout-1')
   await user.click(
     await screen.findByRole('button', { name: 'Hủy checkout', exact: true }, { timeout: 4000 }),
   )
+  expect(await screen.findByRole('alertdialog')).toBeVisible()
   await act(async () => {
     client.setQueryData(['checkout', profile.id, 'checkout-1'], paid())
     vi.mocked(getCheckout).mockResolvedValue(paid())
   })
-  await acceptCancel(user)
-  await (await checkoutDialog()).findByRole('alert')
-  await dismissCancel(user)
-  await screen.findByRole('heading', { name: 'Đã thanh toán' })
+  await screen.findByRole('heading', { name: 'Chuyển khoản thành công' })
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   expect(cancelMyOrder).not.toHaveBeenCalled()
 })

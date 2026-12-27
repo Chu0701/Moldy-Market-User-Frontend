@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { MediaUploadButton } from '@/components/common/MediaUploadButton'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { Button } from '@/components/ui/button'
-import { AutoPricingPanel } from '@/features/pricing/components/AutoPricingPanel'
 import { CatalogVariantPicker } from '@/features/products/components/CatalogVariantPicker'
 import { useEditProductForm } from '@/features/products/hooks/useEditProductForm'
 import { getProductMediaUrls } from '@/features/products/utils/productMedia'
@@ -118,14 +117,6 @@ export function ProductEditForm({ product, refetch, isFetching, onSaved }) {
           {fieldError('condition')}
         </div>
       </div>
-
-      <AutoPricingPanel
-        categoryId={product.categoryId}
-        disabled={isSubmitting || hasConflict}
-        onApplyPrice={(suggested) =>
-          form.setValue('price', String(suggested), { shouldValidate: true, shouldDirty: true })
-        }
-      />
 
       <div className="product-create-field">
         <span className="product-create-field-label">{t('products.create.imagesLabel')}</span>

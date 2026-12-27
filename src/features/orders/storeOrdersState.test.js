@@ -8,10 +8,10 @@ test('owner reads their fetched store even without a delegated staff permission'
       { id: 'owner', roles: ['OWNER'], permissions: [] },
       { id: 'shop', status: 'ACTIVE' },
     ),
-  ).toMatchObject({ storeId: 'shop', canRead: true, canConfirm: true })
+  ).toMatchObject({ storeId: 'shop', canRead: true, canConfirm: true, canCancel: true })
 })
 
-test('staff needs workspace membership and ORDER_PROCESS, and viewing never grants confirmation', () => {
+test('staff needs workspace membership and ORDER_PROCESS, for confirmation', () => {
   const staff = {
     id: 'staff',
     roles: ['STAFF'],
@@ -22,8 +22,15 @@ test('staff needs workspace membership and ORDER_PROCESS, and viewing never gran
   expect(getStoreOrderAccess(staff, undefined, membership)).toMatchObject({
     storeId: 'shop',
     canRead: true,
-    canConfirm: false,
+    canConfirm: true,
+    canCancel: false,
   })
+  expect(
+    getStoreOrderAccess(staff, undefined, {
+      ...membership,
+      permissions: [...staff.permissions, 'ORDER_CANCEL'],
+    }).canCancel,
+  ).toBe(true)
   expect(getStoreOrderAccess(staff).canRead).toBe(false)
   expect(
     getStoreOrderAccess(staff, undefined, {

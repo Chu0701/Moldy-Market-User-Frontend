@@ -11,7 +11,6 @@ const editablePermissions = [
   'ORDER_PROCESS',
   'ORDER_CANCEL',
   'OFFER_HANDLE',
-  'CHAT_SEND',
 ]
 
 /** @param {{ userId: string, member: { id: string, permissions: string[] }}} props*/

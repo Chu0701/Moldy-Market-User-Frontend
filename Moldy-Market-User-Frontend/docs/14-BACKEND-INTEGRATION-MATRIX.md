@@ -395,7 +395,10 @@ Checks: frontend full **429/429 tests trong 47 file**, format/lint/format:check/
 Request: thêm `{ listingId, quantity >= 1, note }`, cập nhật `{ quantity >= 1, note }`.
 Backend gọi product là `listingId`, trong khi `ProductResponse` dùng trường `id`. Xem Q7. Các giá trị của `CartStatus` chưa audit.
 
-### 5.4 Escrow và withdrawal (chỉ mô hình dữ liệu)
+### 5.4 Ví, ký quỹ và rút tiền
+
+- `GET /api/v1/wallets/me` (IMPLEMENTED, backend `feature/settlement`) trả về `availableBalance`, `heldBalance`, `pendingSettlementBalance` và `pendingWithdrawBalance` trong `data`.
+- Ví của `OWNER` hiển thị `pendingSettlementBalance` cho tiền bán hàng ở trạng thái `PENDING_BANK_TRANSFER`. Backend xác định người nhận theo chủ shop hoặc người bán cá nhân. Hạn mức rút chỉ dùng `availableBalance`.
 
 - `EscrowStatus`: `HELD`, `CAPTURED`, `RELEASED`, `DISPUTED`.
 - `DisputeOutcome`: `PAY_SELLER`, `REFUND_BUYER`.

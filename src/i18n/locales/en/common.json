@@ -1,4 +1,9 @@
 {
+  "sellerConfirmation": {
+    "deadline": "Confirm by",
+    "hint": "After the deadline, the order is cancelled and any payment is refunded to the buyer’s wallet.",
+    "expired": "Order cancelled because the seller did not confirm in time."
+  },
   "confirmation": {
     "deleteProduct": {
       "title": "Delete this listing?",
@@ -169,6 +174,7 @@
       "issuePlaceholder": "Describe the issue or problem...",
       "notePlaceholder": "Note (optional)",
       "detailLabels": {
+        "defectNotes": "Observed defects",
         "physicalCondition": "Exterior description",
         "scratchesDamage": "Scratches and signs of damage",
         "wearLevel": "Wear level",
@@ -1578,6 +1584,7 @@
     "error": "Could not cancel this checkout. Refresh the status and try again."
   },
   "checkoutPayment": {
+    "mismatch": "The voucher or payment amount could not be verified. Do not transfer funds. Refresh the order to check again.",
     "title": "Checkout payment",
     "loading": "Loading checkout…",
     "refresh": "Refresh status",
@@ -1601,7 +1608,6 @@
     "qrUnavailable": "A valid QR and payment deadline are not available. Refresh before transferring.",
     "countdown": "Transfer time remaining: about {{time}}",
     "noDeadline": "No valid payment deadline was provided.",
-    "clockExpired": "The countdown has ended. Checking the payment status.",
     "bankHint": "Transfer once using the QR, then wait for confirmation. This page refreshes automatically while payment is pending.",
     "paidBannerTitle": "Payment successful",
     "paidBannerHint": "Your bank transfer has been received and your orders are now confirmed.",
@@ -1612,6 +1618,7 @@
     "bankTransferSuccessAmount": "Total paid:",
     "continueShopping": "Continue shopping",
     "stages": {
+      "verifying": "Verifying payment",
       "bankPending": "Awaiting bank transfer",
       "codPending": "COD order created",
       "paid": "Payment confirmed",
@@ -1622,6 +1629,7 @@
       "unknown": "Status unavailable"
     },
     "descriptions": {
+      "verifying": "The QR payment window has closed. We’re checking your payment. Please do not transfer money again.",
       "bankPending": "The selected products remain in your cart while payment is pending.",
       "codPending": "The store will process your order. Cart items are removed after an admin records collection for each order.",
       "paid": "Payment has been confirmed. Follow delivery in your orders.",
@@ -1851,6 +1859,13 @@
     "cappedResults": "10,000 or more results"
   },
   "orders": {
+    "personalSales": "Personal sales awaiting confirmation",
+    "salesLoading": "Loading sales…",
+    "salesError": "Could not load sales",
+    "noSales": "No personal sales awaiting confirmation on this page.",
+    "onlinePaid": "Paid online",
+    "salesPrev": "Previous",
+    "salesNext": "Next",
     "title": "My purchases",
     "listLabel": "Purchase orders",
     "detailHeading": "Purchase details",
@@ -2225,6 +2240,11 @@
     "removedToast": "Removed from your wishlist."
   },
   "disputes": {
+    "buying": "My purchases",
+    "selling": "My sales",
+    "sellerDescription": "View buyer disputes and admin decisions for your sales.",
+    "sellerEmpty": "There are no disputes for your sales.",
+    "refundAmount": "Amount refunded to the buyer",
     "title": "Disputes",
     "description": "Track your order dispute requests.",
     "orderSectionTitle": "Order dispute",
@@ -2507,7 +2527,32 @@
     "pendingWithdrawBalance": "Pending withdrawal",
     "pendingWithdrawHint": "Awaiting review and bank transfer.",
     "heldBalance": "Held balance",
-    "heldHint": "Escrow funds from active orders; released to available once the buyer confirms delivery.",
+    "heldHint": "Sales proceeds are held until the return window closes and any disputes are resolved.",
+    "settlementAccount": {
+      "noticeTitle": "Check your payout account",
+      "notice": "Check the bank, account number and recipient name against your profile. If the details are invalid and no transfer has been made, an administrator can credit the payout to your wallet. You can then update your account and request a withdrawal.",
+      "responsibility": "I have checked my payout details and accept responsibility for their accuracy.",
+      "title": "Seller payout account",
+      "wallet": "Receive funds in your wallet",
+      "hint": "Linked accounts receive manual bank transfers with supporting evidence. Otherwise, payouts go to your wallet. Existing transfer requests are unchanged. Check that the account holder matches your profile.",
+      "link": "Link bank account",
+      "change": "Change bank account",
+      "unlink": "Unlink bank account",
+      "bank": "Payout bank",
+      "account": "Payout account number (6–50 digits)",
+      "repeat": "Repeat account number",
+      "password": "Current password",
+      "confirm": "Confirm changes",
+      "cancel": "Back",
+      "unlinkWarning": "After unlinking, new payouts will go to your wallet.",
+      "saved": "Payout method updated.",
+      "failed": "Update not confirmed. Check your password and reload before retrying.",
+      "loadError": "Could not load payout account.",
+      "retry": "Retry",
+      "mismatch": "Account numbers do not match."
+    },
+    "pendingSettlementBalance": "Pending settlement",
+    "pendingSettlementHint": "Sales proceeds awaiting transfer to your bank account.",
     "withdrawMax": "Max amount",
     "accountHolderHint": "Account holder name should match your registered profile name.",
     "zeroBalanceHint": "Available balance is 0 — add funds from completed sales or refunds before withdrawing.",

@@ -1,12 +1,32 @@
 import { expect, test } from 'vitest'
 import {
   getCheckoutStage,
+  matchesBankCheckout,
   getCheckoutErrorKey,
   getSafeQrUrl,
   isAmbiguousCheckoutError,
   remainingSeconds,
   estimateVoucherDiscounts,
 } from './checkoutPayment'
+
+test('validates both issuer codes, discount sum and the exact QR amount', () => {
+  const data = {
+    id: 'checkout',
+    totalAmount: 22000,
+    discountAmount: 8000,
+    paymentResponse: { amount: 22000, qrBankUrl: 'https://vietqr.app/img?amount=22000' },
+    storeVoucher: { code: 'SHOP', issuer: 'STORE', discountAmount: 2000 },
+    platformVoucher: { code: 'SITE', issuer: 'PLATFORM', discountAmount: 6000 },
+  }
+  expect(matchesBankCheckout(data, [data.storeVoucher, data.platformVoucher])).toBe(true)
+  expect(
+    matchesBankCheckout(data, [data.storeVoucher, { issuer: 'PLATFORM', code: 'OTHER' }]),
+  ).toBe(false)
+  expect(matchesBankCheckout({ ...data, discountAmount: 7000 })).toBe(false)
+  expect(
+    matchesBankCheckout({ ...data, paymentResponse: { ...data.paymentResponse, amount: 20000 } }),
+  ).toBe(false)
+})
 
 const snapshot = (status, paymentStatus, method = 'ONLINE_BANKING') => ({
   status,

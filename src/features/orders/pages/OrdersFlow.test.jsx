@@ -98,6 +98,39 @@ function renderRoute(path) {
   return userEvent.setup()
 }
 
+test('a seller can reach and confirm a paid personal sale outside the store workspace', async () => {
+  const sale = {
+    ...order,
+    buyerId: 'buyer',
+    sellerId: 'current-buyer',
+    storeId: null,
+    status: 'PENDING_CONFIRMED',
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'SUCCESSFUL',
+    paidAt: order.createdAt,
+  }
+  const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+    data: { success: true, code: 'SUCCESS', data: { ...sale, status: 'CONFIRMED' } },
+  })
+  vi.mocked(apiClient.get).mockImplementation(async (url) => {
+    if (url !== '/api/v1/orders/seller/me/pending') throw new Error('Wrong path')
+    const content = post.mock.calls.length ? [] : [sale]
+    return {
+      data: {
+        success: true,
+        code: 'SUCCESS',
+        data: { content, page: 1, size: 20, totalElements: content.length, hasNext: false },
+      },
+    }
+  })
+  const user = renderRoute('/orders')
+  await user.click(await screen.findByRole('link', { name: 'Đơn bán cá nhân chờ xác nhận' }))
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+  await user.click(await screen.findByRole('button', { name: 'Nhận xử lý đơn' }))
+  expect(await screen.findByText(/không có đơn bán cá nhân/)).toBeInTheDocument()
+  expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/orders/seller/order-id/confirm')
+}, 15000)
+
 test('shows order snapshots and opens detail using only the buyer list', async () => {
   const user = renderRoute('/orders')
   const link = await screen.findByRole('link', { name: order.orderCode }, { timeout: 4000 })
@@ -196,6 +229,24 @@ test('clears the buyer-specific order cache on logout', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
   expect(queryClient.getQueryData(['orders', 'mine', 'current-buyer'])).toBeUndefined()
   expect(within(screen.getByRole('main')).queryByText(order.receiverName)).not.toBeInTheDocument()
+})
+
+test('paid seller cancellation displays the confirmed refund and seller explanation', async () => {
+  vi.mocked(getMyOrders).mockResolvedValue([
+    {
+      ...order,
+      status: 'CANCELLED',
+      paymentMethod: 'ONLINE_BANKING',
+      paidAt: order.createdAt,
+      cancelledBy: 'SELLER',
+      cancelReasonCode: 'OTHER',
+      cancelReason: 'Seller cannot dispatch',
+      refundedAmount: 1000,
+    },
+  ])
+  renderRoute('/orders/order-id')
+  expect(await screen.findByText(/Tiền đơn hàng đã được hoàn trả/)).toBeVisible()
+  expect(screen.getByText(/Seller cannot dispatch/)).toBeVisible()
 })
 
 test('shows milestone timeline and allows cancelling a cancellable COD order on OrderDetailPage', async () => {

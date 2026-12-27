@@ -1,7 +1,17 @@
 import { apiClient } from '@/services/api/client'
 import { unwrap } from '@/services/api/unwrap'
 
-/** @param {{ productIds: string[], receiverName: string, phoneNumber: string, shippingAddress: string, method: 'COD'|'ONLINE_BANKING', note?: string, voucherCode?: string, platformVoucherCode?: string, storeVoucherCode?: string }} input */
+// Anchor the server's remaining duration to this browser session's monotonic clock.
+// Both checkout creation and polling return the same timestamped API envelope.
+function readCheckout(response) {
+  const checkout = unwrap(response)
+  const serverNow = Date.parse(response.data.timestamp)
+  const expires = Date.parse(checkout?.expiredAt)
+  if (!Number.isFinite(serverNow) || !Number.isFinite(expires)) return checkout
+  return { ...checkout, deadlineMs: performance.now() + (expires - serverNow) }
+}
+
+/** @param {{ productIds: string[], receiverName: string, phoneNumber: string, shippingAddress: string, method: 'COD'|'ONLINE_BANKING', note?: string, platformVoucherCode?: string, storeVoucherCode?: string }} input */
 export async function createCheckout({
   productIds,
   receiverName,
@@ -13,12 +23,11 @@ export async function createCheckout({
   platformVoucherCode,
   storeVoucherCode,
 }) {
-  const normalizedVoucher = typeof voucherCode === 'string' ? voucherCode.trim() : ''
   const normalizedPlatformVoucher =
     typeof platformVoucherCode === 'string' ? platformVoucherCode.trim() : ''
   const normalizedStoreVoucher = typeof storeVoucherCode === 'string' ? storeVoucherCode.trim() : ''
-  if (normalizedVoucher && (normalizedPlatformVoucher || normalizedStoreVoucher)) {
-    throw new TypeError('voucherCode cannot be combined with issuer-specific voucher codes')
+  if (voucherCode != null && String(voucherCode).trim()) {
+    throw new TypeError('Use platformVoucherCode or storeVoucherCode instead of voucherCode')
   }
   const response = await apiClient.post('/api/v1/checkout-groups', {
     orderItems: productIds.map((productId) => ({ productId })),
@@ -27,11 +36,10 @@ export async function createCheckout({
     shippingAddress,
     method,
     note,
-    ...(normalizedVoucher ? { voucherCode: normalizedVoucher } : {}),
     ...(normalizedPlatformVoucher ? { platformVoucherCode: normalizedPlatformVoucher } : {}),
     ...(normalizedStoreVoucher ? { storeVoucherCode: normalizedStoreVoucher } : {}),
   })
-  return unwrap(response)
+  return readCheckout(response)
 }
 
 export async function getCheckout({ checkoutId, signal }) {
@@ -39,5 +47,5 @@ export async function getCheckout({ checkoutId, signal }) {
     '/api/v1/checkout-groups/' + encodeURIComponent(checkoutId),
     { signal },
   )
-  return unwrap(response)
+  return readCheckout(response)
 }

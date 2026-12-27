@@ -48,7 +48,9 @@ export function RecommendationChoice({ className, onChange }) {
                   : 'border-muted-foreground bg-transparent',
               )}
             >
-              {selected === value && <Check size={16} className="text-background" aria-hidden="true" />}
+              {selected === value && (
+                <Check size={16} className="text-background" aria-hidden="true" />
+              )}
             </div>
             <span className="text-sm font-medium">{label}</span>
             <span className="text-xs text-muted-foreground">{description}</span>

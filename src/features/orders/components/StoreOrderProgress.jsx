@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { OrderDate } from '@/features/orders/components/OrderDate'
+import { isStoreOrderConfirmable } from '@/features/orders/storeOrdersState'
 
 const hintKeys = {
   PENDING_PAYMENT: 'pendingPayment',
@@ -26,12 +27,13 @@ export function StoreOrderProgress({ order, canConfirm = false }) {
   const { t } = useTranslation()
   let hint = Object.hasOwn(hintKeys, order.status) ? hintKeys[order.status] : 'unknown'
   if (order.status === 'PENDING_CONFIRMED') {
-    hint =
-      order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING'
-        ? canConfirm
-          ? 'pendingOwner'
-          : 'pendingStaff'
-        : 'paymentUnavailable'
+    if (!isStoreOrderConfirmable(order)) {
+      hint = 'paymentUnavailable'
+    } else if (order.paymentMethod === 'ONLINE_BANKING') {
+      hint = canConfirm ? 'pendingOnlineOwner' : 'pendingOnlineStaff'
+    } else {
+      hint = canConfirm ? 'pendingOwner' : 'pendingStaff'
+    }
   }
   // Only actual Backend timestamps count as history; status alone does not prove a past step.
   const milestones = milestoneFields

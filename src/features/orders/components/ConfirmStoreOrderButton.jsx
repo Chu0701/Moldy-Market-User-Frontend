@@ -1,7 +1,11 @@
-import { useConfirm } from '@/components/confirmation/confirmContext'
-import { getStoreOrderConfirmErrorKey } from '@/features/orders/storeOrdersState'
 import { useTranslation } from 'react-i18next'
+
+import { useConfirm } from '@/components/confirmation/confirmContext'
 import { Button } from '@/components/ui/button'
+import {
+  getStoreOrderConfirmErrorKey,
+  isStoreOrderConfirmable,
+} from '@/features/orders/storeOrdersState'
 
 /**
  * @param {{
@@ -21,27 +25,41 @@ export function ConfirmStoreOrderButton({
 }) {
   const { t } = useTranslation()
   const { confirm } = useConfirm()
-  if (
-    !canConfirm ||
-    order.status !== 'PENDING_CONFIRMED' ||
-    order.paymentMethod !== 'COD' ||
-    order.paymentStatus !== 'PENDING'
-  )
+
+  if (!canConfirm || !isStoreOrderConfirmable(order)) {
     return null
-  const sameOrder = mutation.variables?.orderId === order.id
+  }
+
+  const sameOrder = !mutation.variables?.cancellation && mutation.variables?.orderId === order.id
+
+  const isOnlineBanking = order.paymentMethod === 'ONLINE_BANKING'
+
   function requestConfirm(event) {
     event?.stopPropagation?.()
+
     if (disabled || mutation.isPending) return
+
     void confirm({
-      title: t('confirmation.confirmStoreOrder.title'),
-      description: t('confirmation.confirmStoreOrder.description'),
+      title: isOnlineBanking
+        ? t('confirmation.confirmStoreOrder.onlineTitle')
+        : t('confirmation.confirmStoreOrder.title'),
+
+      description: isOnlineBanking
+        ? t('confirmation.confirmStoreOrder.onlineDescription')
+        : t('confirmation.confirmStoreOrder.description'),
+
       targetLabel: order.orderCode,
+
       confirmText: t('confirmation.confirmStoreOrder.action'),
+
       onConfirm: () => mutation.confirmOrder(order.id),
+
       getErrorMessage: (error) => t(getStoreOrderConfirmErrorKey(error)),
+
       canRetry: (error) => getStoreOrderConfirmErrorKey(error) === 'storeOrders.confirmError',
     })
   }
+
   return (
     <Button
       type="button"

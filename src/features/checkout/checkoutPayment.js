@@ -28,6 +28,45 @@ export function getSafeQrUrl(value) {
   }
 }
 
+// Validate the server snapshot, never compute a payment amount from the cart estimate.
+export function matchesBankCheckout(checkout, expectedVouchers) {
+  const payment = checkout.paymentResponse
+  const qr = getSafeQrUrl(payment?.qrBankUrl)
+  const total = Number(checkout.totalAmount)
+  if (!qr || !Number.isSafeInteger(total) || total <= 0) return false
+  if (payment.checkoutGroupId && payment.checkoutGroupId !== checkout.id) return false
+  if (payment.amount != null && Number(payment.amount) !== total) return false
+  const amounts = new URL(qr).searchParams.getAll('amount')
+  if (amounts.length !== 1 || amounts[0] !== String(total)) return false
+
+  const vouchers = [checkout.storeVoucher, checkout.platformVoucher].filter(Boolean)
+  if (
+    expectedVouchers &&
+    (vouchers.length !== expectedVouchers.length ||
+      expectedVouchers.some(
+        ({ issuer, code }) => !vouchers.some((v) => v.issuer === issuer && v.code === code),
+      ))
+  )
+    return false
+  if (!vouchers.length) return !Number(checkout.discountAmount) || Boolean(checkout.voucherCode)
+  if (checkout.storeVoucher && checkout.storeVoucher.issuer !== 'STORE') return false
+  if (checkout.platformVoucher && checkout.platformVoucher.issuer !== 'PLATFORM') return false
+  if (
+    vouchers.some(
+      (v) =>
+        !v.code ||
+        v.discountAmount == null ||
+        !Number.isSafeInteger(Number(v.discountAmount)) ||
+        Number(v.discountAmount) < 0,
+    )
+  )
+    return false
+  return (
+    vouchers.reduce((sum, v) => sum + Number(v.discountAmount), 0) ===
+    Number(checkout.discountAmount)
+  )
+}
+
 export function isAmbiguousCheckoutError(error) {
   return Boolean(error) && (!error.status || error.status >= 500)
 }

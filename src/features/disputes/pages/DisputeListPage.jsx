@@ -113,7 +113,30 @@ function DisputeGuideSection() {
 
 export function DisputeListPage() {
   const { t } = useTranslation()
-  const { profileQuery, query } = useMyDisputes()
+  const [seller, setSeller] = useState(false)
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex gap-2">
+        {[false, true].map((selling) => (
+          <Button
+            key={String(selling)}
+            variant={seller === selling ? 'default' : 'outline'}
+            aria-pressed={seller === selling}
+            onClick={() => setSeller(selling)}
+          >
+            {t(selling ? 'disputes.selling' : 'disputes.buying')}
+          </Button>
+        ))}
+      </div>
+      <DisputeList key={String(seller)} seller={seller} />
+    </div>
+  )
+}
+
+function DisputeList({ seller }) {
+  const { t } = useTranslation()
+  const { profileQuery, query } = useMyDisputes(seller)
   const [activeTab, setActiveTab] = useState('ALL')
   const [selectedDispute, setSelectedDispute] = useState(null)
 
@@ -172,18 +195,22 @@ export function DisputeListPage() {
         >
           {t('disputes.title')}
         </h1>
-        <p className="text-sm text-muted-foreground">{t('disputes.description')}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(seller ? 'disputes.sellerDescription' : 'disputes.description')}
+        </p>
       </header>
 
       {disputes.length === 0 ? (
         <EmptyState
           icon={FileText}
           title={t('disputes.emptyTitle')}
-          description={t('disputes.emptyDescription')}
+          description={t(seller ? 'disputes.sellerEmpty' : 'disputes.emptyDescription')}
           action={
-            <Button asChild variant="outline">
-              <Link to="/orders">{t('disputes.viewOrders')}</Link>
-            </Button>
+            !seller && (
+              <Button asChild variant="outline">
+                <Link to="/orders">{t('disputes.viewOrders')}</Link>
+              </Button>
+            )
           }
         />
       ) : (
@@ -360,11 +387,13 @@ export function DisputeListPage() {
                             <span>{t('disputes.viewDetail')}</span>
                             <ChevronRight aria-hidden="true" className="size-3.5" />
                           </Button>
-                          <Button asChild variant="ghost" size="sm">
-                            <Link to={`/orders/${encodeURIComponent(dispute.orderId)}`}>
-                              {t('disputes.viewOrderDetail')}
-                            </Link>
-                          </Button>
+                          {!seller && (
+                            <Button asChild variant="ghost" size="sm">
+                              <Link to={`/orders/${encodeURIComponent(dispute.orderId)}`}>
+                                {t('disputes.viewOrderDetail')}
+                              </Link>
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </li>
@@ -376,10 +405,14 @@ export function DisputeListPage() {
         </>
       )}
 
-      <DisputeGuideSection />
+      {!seller && <DisputeGuideSection />}
 
       {selectedDispute && (
-        <DisputeDetailModal summary={selectedDispute} onClose={() => setSelectedDispute(null)} />
+        <DisputeDetailModal
+          seller={seller}
+          summary={selectedDispute}
+          onClose={() => setSelectedDispute(null)}
+        />
       )}
     </section>
   )

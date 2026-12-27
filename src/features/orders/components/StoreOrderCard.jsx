@@ -4,17 +4,27 @@ import { useTranslation } from 'react-i18next'
 import { ProductPrice } from '@/components/common/ProductPrice'
 import { Button } from '@/components/ui/button'
 import { ConfirmStoreOrderButton } from '@/features/orders/components/ConfirmStoreOrderButton'
+import { ConfirmationDeadline } from '@/features/orders/components/ConfirmationDeadline'
 import { OrderDate } from '@/features/orders/components/OrderDate'
 import { OrderStatusLabel } from '@/features/orders/components/OrderStatusLabel'
+import { isStoreOrderConfirmable } from '@/features/orders/storeOrdersState'
 import { cn } from '@/lib/utils'
 
 function getStatusTooltip(order, t) {
   if (order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING') {
     return `${t('storeOrders.payment.methods.cod')} · ${t('storeOrders.payment.statuses.codPending')}`
   }
-  if (order.paymentMethod === 'ONLINE_BANKING' && order.paymentStatus === 'PENDING') {
-    return `${t('storeOrders.payment.methods.online')} · ${t('storeOrders.payment.statuses.pending')}`
+
+  if (order.paymentMethod === 'ONLINE_BANKING') {
+    if (order.paymentStatus === 'PENDING') {
+      return `${t('storeOrders.payment.methods.online')} · ${t('storeOrders.payment.statuses.pending')}`
+    }
+
+    if (order.paymentStatus === 'SUCCESSFUL') {
+      return `${t('storeOrders.payment.methods.online')} · ${t('storeOrders.payment.statuses.successful')}`
+    }
   }
+
   return undefined
 }
 
@@ -40,12 +50,13 @@ export function StoreOrderCard({ order, mutation, canConfirm, disabled, onOpenDe
   const isClosed = ['COMPLETED', 'CANCELLED', 'EXPIRED', 'REFUNDED'].includes(order.status)
   const statusTooltip = getStatusTooltip(order, t)
   const missingPaymentMeta =
-    order.status === 'PENDING_CONFIRMED' && (!order.paymentMethod || !order.paymentStatus)
-  const isConfirmable =
-    canConfirm &&
     order.status === 'PENDING_CONFIRMED' &&
-    order.paymentMethod === 'COD' &&
-    order.paymentStatus === 'PENDING'
+    (!order.paymentMethod ||
+      !order.paymentStatus ||
+      (order.paymentMethod === 'ONLINE_BANKING' &&
+        order.paymentStatus === 'SUCCESSFUL' &&
+        !order.paidAt))
+  const isConfirmable = canConfirm && isStoreOrderConfirmable(order)
 
   return (
     <article
@@ -59,7 +70,7 @@ export function StoreOrderCard({ order, mutation, canConfirm, disabled, onOpenDe
         isClosed && 'opacity-70 hover:opacity-100',
       )}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 py-3 lg:min-h-[60px] lg:grid-cols-[116px_minmax(0,1fr)_104px_104px_134px_88px] lg:items-center lg:gap-x-3 lg:gap-y-0 lg:py-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 px-4 py-3 lg:min-h-[60px] lg:grid-cols-[116px_minmax(0,1fr)_104px_104px_134px_172px] lg:items-center lg:gap-x-3 lg:gap-y-0 lg:py-2.5">
         {/* Col 1: Order code (sans-serif, secondary emphasis) + created time */}
         <div className="order-1 min-w-0 lg:order-1">
           <h2
@@ -73,6 +84,7 @@ export function StoreOrderCard({ order, mutation, canConfirm, disabled, onOpenDe
           </h2>
           <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground tabular-nums">
             <OrderDate value={order.createdAt} />
+            <ConfirmationDeadline order={order} compact />
           </p>
         </div>
 
@@ -141,11 +153,22 @@ export function StoreOrderCard({ order, mutation, canConfirm, disabled, onOpenDe
           />
         </div>
 
-        {/* Col 6: Exactly ONE vertically centered action button per row */}
         <div
           className="order-6 col-span-2 flex items-center justify-end border-t border-border/60 pt-2 lg:order-6 lg:col-span-1 lg:border-t-0 lg:pt-0"
           onClick={(event) => event.stopPropagation()}
         >
+          {mutation.requestCancellation && isStoreOrderConfirmable(order) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={disabled}
+              onClick={() => mutation.requestCancellation(order.id)}
+            >
+              {t('storeOrders.cancel.action')}
+            </Button>
+          )}
           {isConfirmable ? (
             <ConfirmStoreOrderButton
               order={order}

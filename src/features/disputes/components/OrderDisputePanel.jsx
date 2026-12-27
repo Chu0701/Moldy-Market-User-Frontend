@@ -34,13 +34,13 @@ function mapDisputeError(error) {
 
 /**
  * Displays dispute status/actions or dispute creation form on OrderDetailPage.
- * @param {{ order: { id: string, status: string } }} props
+ * @param {{ order: { id: string, status: string, canOpenDispute: boolean } }} props
  */
 export function OrderDisputePanel({ order }) {
   const { t, i18n } = useTranslation()
   const [showForm, setShowForm] = useState(false)
   const relevantStatus =
-    order.status === 'COMPLETED' || order.status === 'DISPUTED' || order.status === 'REFUNDED'
+    order.canOpenDispute === true || ['COMPLETED', 'DISPUTED', 'REFUNDED'].includes(order.status)
 
   const disputeQuery = useOrderDispute(order.id, relevantStatus)
   const createMutation = useCreateDispute()
@@ -64,7 +64,10 @@ export function OrderDisputePanel({ order }) {
 
   const dispute = disputeQuery.data
   const canOpenDispute =
-    order.status === 'COMPLETED' && (!dispute || dispute.status === 'CANCELLED')
+    order.canOpenDispute === true &&
+    disputeQuery.isSuccess &&
+    !disputeQuery.isFetching &&
+    (!dispute || dispute.status === 'CANCELLED')
   const canCancelDispute =
     dispute && (dispute.status === 'OPEN' || dispute.status === 'PENDING_APPROVAL')
 

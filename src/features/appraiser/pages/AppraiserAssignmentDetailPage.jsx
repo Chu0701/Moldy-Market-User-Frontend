@@ -73,12 +73,13 @@ const DETAIL_FIELDS = [
   'valuationRemarks',
   'recommendations',
   'additionalRemarks',
+  'defectNotes',
 ]
 const DETAIL_FIELD_GROUPS = [
   { key: 'physical', fields: DETAIL_FIELDS.slice(0, 4) },
   { key: 'accessories', fields: DETAIL_FIELDS.slice(4, 7) },
   { key: 'valuation', fields: DETAIL_FIELDS.slice(7, 8) },
-  { key: 'final', fields: DETAIL_FIELDS.slice(8) },
+  { key: 'final', fields: DETAIL_FIELDS.slice(8, 10) },
 ]
 
 /**
@@ -830,9 +831,12 @@ export function AppraiserAssignmentDetailPage() {
 
             {/* TAB 1: Product Information */}
             <div className={cn('space-y-5', mobileStep !== 'product' && 'hidden')}>
-              <section className="space-y-4">
+              <section className="space-y-4" aria-labelledby="inspection-product">
                 <div>
-                  <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
+                  <h3
+                    id="inspection-product"
+                    className="text-base md:text-lg font-semibold text-foreground leading-snug"
+                  >
                     {t('appraiser.assignmentDetail.steps.product')}
                   </h3>
                   <p className="mt-1 text-xs md:text-sm text-muted-foreground">
@@ -876,12 +880,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             {/* TAB 2: Condition Assessment */}
-            <div
-              className={cn(
-                'space-y-5',
-                mobileStep !== 'condition' && 'hidden',
-              )}
-            >
+            <div className={cn('space-y-5', mobileStep !== 'condition' && 'hidden')}>
               <section className="space-y-3">
                 <div>
                   <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
@@ -1036,12 +1035,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             {/* TAB 3: Defect & Evidence */}
-            <div
-              className={cn(
-                'space-y-5',
-                mobileStep !== 'defect' && 'hidden',
-              )}
-            >
+            <div className={cn('space-y-5', mobileStep !== 'defect' && 'hidden')}>
               <section className="space-y-4">
                 <div>
                   <h3 className="text-base md:text-lg font-semibold text-foreground leading-snug">
@@ -1055,22 +1049,19 @@ export function AppraiserAssignmentDetailPage() {
                 {/* Defect Description */}
                 <div className="space-y-1.5">
                   <label className="block text-sm font-medium" htmlFor="defect-description">
-                    {t('appraiser.assignmentDetail.summaryLabel')}
+                    {t('appraiser.checklist.detailLabels.defectNotes')}
                   </label>
                   <textarea
                     id="defect-description"
                     rows={4}
                     maxLength={5000}
-                    placeholder={t('appraiser.assignmentDetail.summaryPlaceholder')}
-                    aria-invalid={Boolean(formState.errors.description)}
+                    value={details.defectNotes ?? ''}
+                    onChange={(event) => {
+                      const defectNotes = event.target.value
+                      setDetails((prev) => ({ ...prev, defectNotes }))
+                    }}
                     className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    {...register('description')}
                   />
-                  {formState.errors.description && (
-                    <span role="alert" className="text-xs font-normal text-destructive">
-                      {t(formState.errors.description.message)}
-                    </span>
-                  )}
                 </div>
 
                 {/* Evidence Dropzone */}
@@ -1105,12 +1096,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             {/* TAB 4: Functional Testing */}
-            <div
-              className={cn(
-                'space-y-5',
-                mobileStep !== 'functional' && 'hidden',
-              )}
-            >
+            <div className={cn('space-y-5', mobileStep !== 'functional' && 'hidden')}>
               <section className="space-y-4">
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">
@@ -1139,12 +1125,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             {/* TAB 5: Market Valuation */}
-            <div
-              className={cn(
-                'space-y-5',
-                mobileStep !== 'valuation' && 'hidden',
-              )}
-            >
+            <div className={cn('space-y-5', mobileStep !== 'valuation' && 'hidden')}>
               <section className="space-y-4">
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">
@@ -1169,7 +1150,9 @@ export function AppraiserAssignmentDetailPage() {
                         onClick={() => {
                           setOutcome(opt)
                           if (opt === 'AGREE_PRICE' && shopExpectedPrice > 0) {
-                            setAssessedDisplay(formatVndInput(String(Math.round(shopExpectedPrice))))
+                            setAssessedDisplay(
+                              formatVndInput(String(Math.round(shopExpectedPrice))),
+                            )
                             setOutlierConfirmed(false)
                             setOutlierError(false)
                           }
@@ -1194,7 +1177,10 @@ export function AppraiserAssignmentDetailPage() {
 
                 {/* Assessed Value */}
                 <div className="space-y-2">
-                  <label className="grid max-w-md gap-1.5 text-sm font-medium" htmlFor="report-value">
+                  <label
+                    className="grid max-w-md gap-1.5 text-sm font-medium"
+                    htmlFor="report-value"
+                  >
                     <span>{t('appraiser.assignmentDetail.assessedValue')}</span>
                     <div className="relative flex items-center">
                       <input
@@ -1330,12 +1316,7 @@ export function AppraiserAssignmentDetailPage() {
             </div>
 
             {/* TAB 6: Appraiser Conclusion */}
-            <div
-              className={cn(
-                'space-y-5',
-                mobileStep !== 'conclusion' && 'hidden',
-              )}
-            >
+            <div className={cn('space-y-5', mobileStep !== 'conclusion' && 'hidden')}>
               <section className="space-y-4">
                 <div>
                   <h3 className="text-lg font-semibold text-foreground">
@@ -1442,9 +1423,7 @@ export function AppraiserAssignmentDetailPage() {
                     </>
                   )}
                   <span className="text-base font-semibold text-foreground">
-                    {parsedAssessedValue > 0
-                      ? formatVnd(parsedAssessedValue, i18n.language)
-                      : '—'}
+                    {parsedAssessedValue > 0 ? formatVnd(parsedAssessedValue, i18n.language) : '—'}
                   </span>
                 </div>
                 {descriptionValue && (

@@ -15,13 +15,18 @@ vi.mock('@/services/chat/chatConnection', () => ({
 }))
 import i18n from '@/i18n'
 import { clearAccessToken, setAccessToken } from '@/lib/tokenStorage'
-import { getStoreOrders, confirmStoreOrder } from '@/services/orders/storeOrderService'
+import {
+  getStoreOrders,
+  confirmStoreOrder,
+  cancelStoreOrder,
+} from '@/services/orders/storeOrderService'
 import { getMe } from '@/services/users/userService'
 import { getMyStore, getPublicStore, getMyStaffProfile } from '@/services/stores/storeService'
 
 vi.mock('@/services/orders/storeOrderService', () => ({
   getStoreOrders: vi.fn(),
   confirmStoreOrder: vi.fn(),
+  cancelStoreOrder: vi.fn(),
 }))
 vi.mock('@/services/users/userService', () => ({ getMe: vi.fn() }))
 vi.mock('@/services/stores/storeService', () => ({
@@ -90,6 +95,7 @@ let router, client
 
 beforeEach(async () => {
   setAccessToken('store-orders-token')
+  vi.mocked(cancelStoreOrder).mockReset()
   vi.mocked(getMe).mockReset().mockResolvedValue(owner)
   vi.mocked(getMyStore).mockReset().mockResolvedValue(store)
   vi.mocked(getPublicStore).mockReset().mockResolvedValue(store)
@@ -127,6 +133,53 @@ function open(path = '/store/orders', profile = owner) {
   )
   return userEvent.setup()
 }
+test.each([
+  [owner, 'COD'],
+  [staff, 'ONLINE_BANKING'],
+])('seller cancellation %s %s', { timeout: 20000 }, async (actor, method) => {
+  const target =
+    method === 'COD'
+      ? order
+      : { ...order, paymentMethod: method, paymentStatus: 'SUCCESSFUL', paidAt: order.createdAt }
+  vi.mocked(getStoreOrders).mockResolvedValue(page([target]))
+  vi.mocked(cancelStoreOrder).mockImplementation(async () => {
+    vi.mocked(getStoreOrders).mockResolvedValue(page([{ ...target, status: 'CANCELLED' }]))
+    return { ...target, status: 'CANCELLED' }
+  })
+  if (actor === staff) {
+    vi.mocked(getMyStaffProfile).mockResolvedValue({
+      userId: staff.id,
+      storeId: store.id,
+      permissions: [...staff.permissions, 'ORDER_CANCEL'],
+    })
+  }
+  const user = open('/store/orders', actor)
+  await user.click(await screen.findByRole('button', { name: 'Hủy đơn' }, { timeout: 15000 }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByText(method === 'COD' ? /COD chưa thu tiền/ : /hoàn vào ví/)).toBeVisible()
+  const submit = dialog.getByRole('button', { name: 'Xác nhận hủy đơn' })
+  expect(submit).toBeDisabled()
+  await user.selectOptions(dialog.getByRole('combobox'), 'UNABLE_TO_SHIP')
+  expect(submit).toBeEnabled()
+  if (method !== 'COD') {
+    await user.selectOptions(dialog.getByRole('combobox'), 'OTHER')
+    await user.type(dialog.getByRole('textbox'), ' short ')
+    expect(submit).toBeDisabled()
+    await user.type(dialog.getByRole('textbox'), 'explanation ')
+  }
+  await user.click(submit)
+  await waitFor(() =>
+    expect(cancelStoreOrder).toHaveBeenCalledExactlyOnceWith({
+      storeId: store.id,
+      orderId: order.id,
+      reasonCode: method === 'COD' ? 'UNABLE_TO_SHIP' : 'OTHER',
+      reason: method === 'COD' ? '' : 'short explanation',
+    }),
+  )
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.queryByRole('button', { name: 'Hủy đơn' })).not.toBeInTheDocument()
+})
+
 const findConfirm = () => screen.findByRole('button', { name: 'Xác nhận' }, { timeout: 4000 })
 const orderDialog = async () => within(await screen.findByRole('alertdialog'))
 const acceptOrder = async (user) =>
@@ -159,13 +212,13 @@ test('owner reaches the list from store overview and sees orders from staff with
   })
 })
 
-test('delegated staff reaches the list and has no owner confirmation action or my-store request', async () => {
+test('delegated staff reaches the list and can confirm COD without a my-store request', async () => {
   const user = open('/store', staff)
   await user.click(
     await screen.findByRole('link', { name: 'Đơn hàng gian hàng' }, { timeout: 4000 }),
   )
   await screen.findByRole('heading', { name: 'ORD-STAFF' }, { timeout: 4000 })
-  expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+  expect(await findConfirm()).toBeEnabled()
   expect(getMyStore).not.toHaveBeenCalled()
   expect(confirmStoreOrder).not.toHaveBeenCalled()
 })
@@ -451,4 +504,156 @@ test('simultaneous clicks on different orders do not leave the second confirmati
   await acceptOrder(user)
   await waitFor(() => expect(confirmStoreOrder).toHaveBeenCalledTimes(2))
   expect(confirmStoreOrder).toHaveBeenLastCalledWith({ orderId: rows[1].id })
+})
+
+test('owner can confirm a successfully paid online banking order', async () => {
+  const onlineOrder = {
+    ...order,
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'SUCCESSFUL',
+    paidAt: '2026-12-21T10:00:00Z',
+    status: 'PENDING_CONFIRMED',
+  }
+
+  vi.mocked(getStoreOrders).mockResolvedValue(page([onlineOrder]))
+
+  vi.mocked(confirmStoreOrder).mockImplementation(async () => {
+    const confirmedOrder = {
+      ...onlineOrder,
+      status: 'CONFIRMED',
+      confirmedAt: '2026-12-21T10:05:00Z',
+    }
+
+    vi.mocked(getStoreOrders).mockResolvedValue(page([confirmedOrder]))
+
+    return confirmedOrder
+  })
+
+  const user = open()
+
+  await user.click(await findConfirm())
+
+  const dialog = await orderDialog()
+
+  expect(dialog.getByText('Xác nhận đơn hàng đã thanh toán?')).toBeInTheDocument()
+
+  await acceptOrder(user)
+
+  await waitFor(() => {
+    expect(confirmStoreOrder).toHaveBeenCalledExactlyOnceWith({
+      orderId: onlineOrder.id,
+    })
+  })
+
+  await findStatus('Đã xác nhận')
+})
+
+test('unpaid online banking order cannot be confirmed', async () => {
+  const unpaidOrder = {
+    ...order,
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'PENDING',
+    paidAt: null,
+    status: 'PENDING_PAYMENT',
+  }
+
+  vi.mocked(getStoreOrders).mockResolvedValue(page([unpaidOrder]))
+
+  open()
+
+  await screen.findByRole('heading', {
+    name: unpaidOrder.orderCode,
+  })
+
+  expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+
+  expect(confirmStoreOrder).not.toHaveBeenCalled()
+})
+
+test('online banking order without paidAt cannot be confirmed', async () => {
+  const invalidOrder = {
+    ...order,
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'SUCCESSFUL',
+    paidAt: null,
+    status: 'PENDING_CONFIRMED',
+  }
+
+  vi.mocked(getStoreOrders).mockResolvedValue(page([invalidOrder]))
+
+  open()
+
+  await screen.findByRole('heading', {
+    name: invalidOrder.orderCode,
+  })
+
+  expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+
+  expect(confirmStoreOrder).not.toHaveBeenCalled()
+})
+
+test('failed online banking payment cannot be confirmed', async () => {
+  const failedOrder = {
+    ...order,
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'FAILED',
+    paidAt: null,
+    status: 'PENDING_CONFIRMED',
+  }
+
+  vi.mocked(getStoreOrders).mockResolvedValue(page([failedOrder]))
+
+  open()
+
+  await screen.findByRole('heading', {
+    name: failedOrder.orderCode,
+  })
+
+  expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+
+  expect(confirmStoreOrder).not.toHaveBeenCalled()
+})
+
+test('confirmed online order hides the confirmation button', async () => {
+  const confirmedOrder = {
+    ...order,
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'SUCCESSFUL',
+    paidAt: '2026-12-21T10:00:00Z',
+    confirmedAt: '2026-12-21T10:05:00Z',
+    status: 'CONFIRMED',
+  }
+
+  vi.mocked(getStoreOrders).mockResolvedValue(page([confirmedOrder]))
+
+  open()
+
+  await screen.findByRole('heading', {
+    name: confirmedOrder.orderCode,
+  })
+
+  expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+
+  expect(confirmStoreOrder).not.toHaveBeenCalled()
+})
+
+test('staff with ORDER_PROCESS can confirm a paid online banking order', async () => {
+  const onlineOrder = {
+    ...order,
+    paymentMethod: 'ONLINE_BANKING',
+    paymentStatus: 'SUCCESSFUL',
+    paidAt: '2026-12-21T10:00:00Z',
+    status: 'PENDING_CONFIRMED',
+  }
+
+  vi.mocked(getStoreOrders).mockResolvedValue(page([onlineOrder]))
+
+  const user = open('/store/orders', staff)
+  const confirm = await findConfirm()
+  expect(screen.queryByRole('button', { name: 'Hủy đơn' })).toBeNull()
+  await user.click(confirm)
+  await acceptOrder(user)
+  await waitFor(() =>
+    expect(confirmStoreOrder).toHaveBeenCalledExactlyOnceWith({ orderId: onlineOrder.id }),
+  )
 })

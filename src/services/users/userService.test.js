@@ -38,9 +38,23 @@ test('sends the stored access token and unwraps the current user profile', async
 })
 
 test.each([
-  { phone: '0912345678', expectedBody: { fullName: 'New Name', phone: '0912345678' } },
-  { phone: undefined, expectedBody: { fullName: 'New Name' } },
-])('updates the current profile with phone $phone', async ({ phone, expectedBody }) => {
+  { fields: { phone: '0912345678' }, expected: { phone: '0912345678' } },
+  { fields: { phone: undefined }, expected: {} },
+  {
+    fields: {
+      avatarFileId: '7a081207-50c5-4b65-af44-b0e595663bc1',
+      avatarUrl: 'https://s3.test/avatar?X-Amz-Signature=temporary',
+      address: '123 Main St',
+    },
+    expected: { avatarFileId: '7a081207-50c5-4b65-af44-b0e595663bc1', address: '123 Main St' },
+  },
+  {
+    fields: { avatarUrl: 'https://example.test/avatar.png' },
+    expected: { avatarUrl: 'https://example.test/avatar.png' },
+  },
+  { fields: { address: '' }, expected: { address: '' } },
+])('sends only editable profile fields for $fields', async ({ fields, expected }) => {
+  const expectedBody = { fullName: 'New Name', ...expected }
   const updatedProfile = { id: 'test-user', ...expectedBody }
   const adapter = vi.fn(async (config) => ({
     status: 200,
@@ -53,10 +67,9 @@ test.each([
   await expect(
     updateMyProfile({
       fullName: 'New Name',
-      phone,
-      avatarUrl: 'https://example.test/avatar.png',
-      avatarFileId: 'file-123',
-      address: '123 Main St',
+      ...fields,
+      roles: ['ADMIN'],
+      email: 'ignored@example.test',
     }),
   ).resolves.toEqual(updatedProfile)
 

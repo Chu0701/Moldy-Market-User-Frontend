@@ -1,8 +1,25 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { apiClient } from '@/services/api/client'
-import { getStoreOrders, confirmStoreOrder } from './storeOrderService'
+import { getStoreOrders, confirmStoreOrder, cancelStoreOrder } from './storeOrderService'
 
 afterEach(() => vi.restoreAllMocks())
+
+test('posts a seller cancellation to the scoped store with a trimmed explanation', async () => {
+  const post = vi
+    .spyOn(apiClient, 'post')
+    .mockResolvedValue({ data: { success: true, code: 'SUCCESS', data: { status: 'CANCELLED' } } })
+  const result = await cancelStoreOrder({
+    storeId: 'store/1',
+    orderId: 'order/1',
+    reasonCode: 'OTHER',
+    reason: '  Seller cannot dispatch  ',
+  })
+  expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/stores/store%2F1/orders/order%2F1/cancel', {
+    reasonCode: 'OTHER',
+    reason: 'Seller cannot dispatch',
+  })
+  expect(result.status).toBe('CANCELLED')
+})
 
 test('preserves per-order payment metadata without deriving it from order status', async () => {
   const content = [

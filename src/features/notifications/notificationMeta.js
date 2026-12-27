@@ -6,9 +6,12 @@ const ORDER_TYPES = new Set([
   'ORDER_COMPLETED',
   'ORDER_CANCELLED',
   'PAYMENT_SUCCESS',
+  'PAYMENT_SUCCEEDED',
+  'PAYMENT_EXPIRED',
 ])
 
 const FINANCE_TYPES = new Set([
+  'SELLER_SETTLEMENT_COMPLETED',
   'ESCROW_RELEASED',
   'ESCROW_REFUNDED',
   'DISPUTE_OPENED',
@@ -43,6 +46,7 @@ export function getNotificationVisual(type) {
     }
   }
   if (
+    type === 'SELLER_SETTLEMENT_COMPLETED' ||
     type === 'ESCROW_RELEASED' ||
     type === 'ESCROW_REFUNDED' ||
     type === 'WITHDRAWAL_REQUESTED' ||
@@ -109,7 +113,7 @@ export function getNotificationLink(item) {
       actionKey: 'notifications.actions.viewAppraisal',
     }
   }
-  if (entityType === 'WITHDRAWAL') {
+  if (entityType === 'WITHDRAWAL' || entityType === 'WALLET') {
     return {
       to: '/wallet',
       actionKey: 'notifications.actions.viewWallet',
